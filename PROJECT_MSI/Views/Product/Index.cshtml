@@ -1,0 +1,26 @@
+﻿@model List<PROJECT_MSI.Models.Product>
+
+<h2>Danh sách sản phẩm</h2>
+
+<a asp-action="Create" asp-controller="Product"> Create </a>
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>Tên</th>
+            <th>Giá thuê/ngày</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var item in Model)
+        {
+            <tr>
+                <td>@item.Name</td>
+                <td>@item.PricePerDay.ToString("N0") VNĐ</td>
+                <td>
+                    <a asp-action="Details" asp-route-id="@item.Id">Chi tiết</a>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

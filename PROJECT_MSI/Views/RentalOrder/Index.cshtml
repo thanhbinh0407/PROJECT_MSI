@@ -1,0 +1,28 @@
+﻿@model List<PROJECT_MSI.Models.RentalOrder>
+
+<h2>Đơn thuê của bạn</h2>
+<a asp-action="Create" asp-controller="RentalOrder">Tạo mới</a>
+
+<table class="table">
+    <tr>
+        <th>Sản phẩm</th>
+        <th>Ngày thuê</th>
+        <th>Ngày trả</th>
+        <th>Tổng giá</th>
+        <th>Trạng thái</th>
+    </tr>
+    @foreach (var order in Model)
+    {
+        <tr>
+            <td>@(order.Product?.Name ?? "N/A")</td>
+            <td>@order.RentalDate.ToShortDateString()</td>
+            <td>@order.ReturnDate.ToShortDateString()</td>
+            <td>@order.TotalPrice.ToString("N0") VNĐ</td>
+            <td>@order.Status</td>
+        </tr>
+    }
+</table>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

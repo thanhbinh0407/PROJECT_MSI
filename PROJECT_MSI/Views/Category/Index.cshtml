@@ -1,0 +1,27 @@
+﻿@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
+@model List<PROJECT_MSI.Models.Category>
+
+<h2>Danh sách danh mục</h2>
+
+<a asp-action="Create" asp-controller="Category"> Tạo mới </a>
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>Tên danh mục</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var item in Model)
+        {
+            <tr>
+                <td>@item.Name</td>
+                <td>
+                    <a asp-action="Details" asp-route-id="@item.Id">Chi tiết</a>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

@@ -1,0 +1,164 @@
+﻿@using Microsoft.AspNetCore.Identity
+@using PROJECT_MSI.Models
+@inject SignInManager<ApplicationUser> SignInManager
+@inject UserManager<ApplicationUser> UserManager
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - MSI</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/PROJECT_MSI.styles.css" asp-append-version="true" />
+    <style>
+        .navbar-light {
+            background-color: #ffebee !important; /* Light pink background */
+        }
+
+        .main-content {
+            background-color: #fce4ec; /* Lighter pink for main content */
+        }
+
+        .footer {
+            background-color: #f8bbd0; /* Soft pink for footer */
+            color: #333; /* Darker text for readability */
+            padding: 0; /* Xóa padding */
+            margin: 0; /* Xóa margin */
+            height: auto; /* Chiều cao tự động theo nội dung */
+        }
+
+        .nav-link {
+            color: #333 !important; /* Ensure nav links are readable */
+            background-color: #f06292; /* Đậm hơn một chút so với tông hồng hiện tại */
+            border: 1px solid #e91e63; /* Thêm khung với viền đậm */
+            border-radius: 5px; /* Bo góc nhẹ để đẹp hơn */
+            margin: 0 5px; /* Khoảng cách giữa các nút */
+            padding: 5px 10px; /* Kích thước padding cho nút */
+        }
+
+            .nav-link:hover {
+                background-color: #ec407a; /* Màu khi hover để tạo hiệu ứng */
+                color: #fff !important; /* Text trắng khi hover */
+            }
+
+        .navbar-brand img {
+            height: 60px; /* Tăng kích thước logo lên 60px */
+        }
+
+        .contact-info {
+            font-size: 0.8rem; /* Giảm kích thước chữ trong footer */
+        }
+
+        /* Ensure full width for sections and enable scrolling */
+        html, body {
+            height: 100%;
+            margin: 0;
+            overflow-y: auto; /* Kích hoạt cuộn dọc */
+        }
+
+        header, .main-content, footer {
+            width: 100%;
+            padding-left: 0;
+            padding-right: 0;
+        }
+
+        /* Loại bỏ khoảng trắng dư thừa trong footer */
+        .footer .row {
+            margin-left: 0;
+            margin-right: 0;
+        }
+
+        .footer .col-6 {
+            padding-left: 0;
+            padding-right: 0;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <nav class="navbar navbar-expand-lg navbar-light bg-light">
+            <div class="w-100">
+                <!-- Logo on top, aligned to the left -->
+                <div class="w-100 text-start ps-3">
+                    <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">
+                        <img src="~/images/image.jpg" alt="MSI Logo" />
+                        PROJECT_MSI
+                    </a>
+                </div>
+                <!-- Navigation menu below logo -->
+                <div class="w-100 mt-2">
+                    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+                        <span class="navbar-toggler-icon"></span>
+                    </button>
+                    <div class="collapse navbar-collapse" id="navbarNav">
+                        <ul class="navbar-nav">
+                            <li class="nav-item">
+                                <a class="nav-link" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" asp-area="" asp-controller="Category" asp-action="Index">Category</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" asp-area="" asp-controller="Product" asp-action="Index">Product</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" asp-area="" asp-controller="RentalOrder" asp-action="Index">Rental Orders</a>
+                            </li>
+                        </ul>
+                        <!-- Authentication links on the right -->
+                        <ul class="navbar-nav ms-auto">
+                            @if (SignInManager.IsSignedIn(User))
+                            {
+                                <li class="nav-item">
+                                    <span class="nav-link text-dark">Xin chào, @User.Identity?.Name</span>
+                                </li>
+                                <li class="nav-item">
+                                    <form method="post" asp-area="Identity" asp-page="/Account/Logout">
+                                        <button type="submit" class="nav-link btn btn-link text-dark">Đăng xuất</button>
+                                    </form>
+                                </li>
+                            }
+                            else
+                            {
+                                <li class="nav-item">
+                                    <a class="nav-link text-dark" asp-area="Identity" asp-page="/Account/Login">Đăng nhập</a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link text-dark" asp-area="Identity" asp-page="/Account/Register">Đăng ký</a>
+                                </li>
+                            }
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </nav>
+    </header>
+    <div class="main-content">
+        <main role="main" class="pb-3">
+            @RenderBody()
+        </main>
+    </div>
+    <footer class="footer">
+        <div class="w-100">
+            <div class="row" style="margin: 0; padding: 0;">
+                <div class="col-6" style="padding: 0;">
+                    <h5>PROJECT_MSI</h5>
+                    <p>© 2025 - PROJECT_MSI - <a asp-area="" asp-controller="Product" asp-action="Index">Product</a></p>
+                </div>
+                <div class="col-6 contact-info" style="padding: 0;">
+                    <h5>Contact Us</h5>
+                    <p>Email: support@msi.com</p>
+                    <p>Phone: +1-800-555-0123</p>
+                    <p>Address: 123 MSI Lane, Tech City, TC 12345</p>
+                </div>
+            </div>
+        </div>
+    </footer>
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

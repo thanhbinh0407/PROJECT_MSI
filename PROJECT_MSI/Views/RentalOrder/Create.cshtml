@@ -1,0 +1,37 @@
+﻿@model PROJECT_MSI.Models.RentalOrder
+
+@{
+    ViewData["Title"] = "Đặt thuê sản phẩm";
+    var products = ViewBag.Products as List<PROJECT_MSI.Models.Product>;
+}
+
+<h2>Đặt thuê sản phẩm</h2>
+
+<form asp-action="Create" method="post">
+    <div class="form-group">
+        <label>Sản phẩm</label>
+        <select name="productId" class="form-control" required>
+            @foreach (var product in products)
+            {
+                <option value="@product.Id">@product.Name</option>
+            }
+        </select>
+    </div>
+
+    <div class="form-group">
+        <label>Ngày thuê</label>
+        <input name="rentalDate" type="date" class="form-control" required />
+    </div>
+
+    <div class="form-group">
+        <label>Ngày trả</label>
+        <input name="returnDate" type="date" class="form-control" required />
+    </div>
+
+    <button type="submit" class="btn btn-primary">Đặt thuê</button>
+    <a asp-action="Index" class="btn btn-secondary">Quay lại</a>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
