@@ -1,37 +1,362 @@
-@page
+﻿@page
 @model PROJECT_MSI.Areas.Identity.Pages.Account.RegisterModel
 @{
     ViewData["Title"] = "Register";
 }
 
-<h2>Register</h2>
-
-<form method="post">
-    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
-
-    <div class="form-group">
-        <label asp-for="Input.FullName"></label>
-        <input asp-for="Input.FullName" class="form-control" />
-        <span asp-validation-for="Input.FullName" class="text-danger"></span>
+<div class="register-container">
+    <div class="register-background">
+        <div class="register-shapes">
+            <div class="shape shape-1"></div>
+            <div class="shape shape-2"></div>
+            <div class="shape shape-3"></div>
+        </div>
     </div>
+    
+    <div class="container py-5">
+        <div class="row justify-content-center align-items-center min-vh-100">
+            <div class="col-md-7 col-lg-6">
+                <div class="register-card">
+                    <div class="register-card-header">
+                        <div class="register-icon-wrapper">
+                            <i class="fas fa-user-plus"></i>
+                        </div>
+                        <h2 class="register-title">Join Seira's Room</h2>
+                        <p class="register-subtitle">Create your account and start your cosplay journey</p>
+                    </div>
+                    
+                    <div class="register-card-body">
+                        <form method="post">
+                            <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
 
-    <div class="form-group">
-        <label asp-for="Input.Email"></label>
-        <input asp-for="Input.Email" class="form-control" />
-        <span asp-validation-for="Input.Email" class="text-danger"></span>
+                            <div class="form-group-custom">
+                                <label asp-for="Input.FullName" class="form-label-custom">
+                                    <i class="fas fa-user me-2"></i>Full Name
+                                </label>
+                                <input asp-for="Input.FullName" class="form-control-custom" placeholder="Enter your full name" autocomplete="name" />
+                                <span asp-validation-for="Input.FullName" class="text-danger validation-message"></span>
+                            </div>
+
+                            <div class="form-group-custom">
+                                <label asp-for="Input.Email" class="form-label-custom">
+                                    <i class="fas fa-envelope me-2"></i>Email
+                                </label>
+                                <input asp-for="Input.Email" class="form-control-custom" placeholder="Enter your email" autocomplete="email" />
+                                <span asp-validation-for="Input.Email" class="text-danger validation-message"></span>
+                            </div>
+
+                            <div class="form-group-custom">
+                                <label asp-for="Input.Password" class="form-label-custom">
+                                    <i class="fas fa-lock me-2"></i>Password
+                                </label>
+                                <input asp-for="Input.Password" class="form-control-custom" placeholder="Create a password" autocomplete="new-password" />
+                                <span asp-validation-for="Input.Password" class="text-danger validation-message"></span>
+                            </div>
+
+                            <div class="form-group-custom">
+                                <label asp-for="Input.ConfirmPassword" class="form-label-custom">
+                                    <i class="fas fa-lock me-2"></i>Confirm Password
+                                </label>
+                                <input asp-for="Input.ConfirmPassword" class="form-control-custom" placeholder="Confirm your password" autocomplete="new-password" />
+                                <span asp-validation-for="Input.ConfirmPassword" class="text-danger validation-message"></span>
+                            </div>
+
+                            <button type="submit" class="btn-register">
+                                <i class="fas fa-user-plus me-2"></i>
+                                <span>Create Account</span>
+                            </button>
+                        </form>
+
+                        <div class="register-divider">
+                            <span>Already have an account?</span>
+                        </div>
+
+                        <a asp-page="./Login" class="btn-login-link">
+                            <i class="fas fa-sign-in-alt me-2"></i>
+                            Sign In Instead
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
+</div>
 
-    <div class="form-group">
-        <label asp-for="Input.Password"></label>
-        <input asp-for="Input.Password" class="form-control" type="password" />
-        <span asp-validation-for="Input.Password" class="text-danger"></span>
-    </div>
+<style>
+    .register-container {
+        position: relative;
+        min-height: 100vh;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        padding: 2rem 0;
+        overflow: hidden;
+    }
 
-    <div class="form-group">
-        <label asp-for="Input.ConfirmPassword"></label>
-        <input asp-for="Input.ConfirmPassword" class="form-control" type="password" />
-        <span asp-validation-for="Input.ConfirmPassword" class="text-danger"></span>
-    </div>
+    .register-background {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        overflow: hidden;
+        z-index: 0;
+    }
 
-    <button type="submit" class="btn btn-primary">Register</button>
-</form>
+    .register-shapes {
+        position: relative;
+        width: 100%;
+        height: 100%;
+    }
+
+    .shape {
+        position: absolute;
+        border-radius: 50%;
+        opacity: 0.15;
+        animation: float 25s infinite ease-in-out;
+    }
+
+    .shape-1 {
+        width: 350px;
+        height: 350px;
+        background: linear-gradient(135deg, #ba68c8, #64b5f6);
+        top: -120px;
+        left: -120px;
+        animation-delay: 0s;
+    }
+
+    .shape-2 {
+        width: 450px;
+        height: 450px;
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        bottom: -180px;
+        right: -180px;
+        animation-delay: 7s;
+    }
+
+    .shape-3 {
+        width: 300px;
+        height: 300px;
+        background: linear-gradient(135deg, #4facfe, #00f2fe);
+        top: 40%;
+        right: 10%;
+        animation-delay: 14s;
+    }
+
+    @@keyframes float {
+        0%, 100% {
+            transform: translate(0, 0) rotate(0deg);
+        }
+        33% {
+            transform: translate(40px, -40px) rotate(120deg);
+        }
+        66% {
+            transform: translate(-30px, 30px) rotate(240deg);
+        }
+    }
+
+    .register-card {
+        background: rgba(255, 255, 255, 0.98);
+        backdrop-filter: blur(20px);
+        border-radius: 25px;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        overflow: hidden;
+        position: relative;
+        z-index: 1;
+        animation: slideUp 0.6s ease-out;
+    }
+
+    @@keyframes slideUp {
+        from {
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .register-card-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        padding: 2.5rem 2rem;
+        text-align: center;
+        color: white;
+    }
+
+    .register-icon-wrapper {
+        width: 80px;
+        height: 80px;
+        background: rgba(255, 255, 255, 0.2);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 1.5rem;
+        backdrop-filter: blur(10px);
+        border: 3px solid rgba(255, 255, 255, 0.3);
+    }
+
+    .register-icon-wrapper i {
+        font-size: 2.5rem;
+        color: white;
+    }
+
+    .register-title {
+        font-size: 2rem;
+        font-weight: 700;
+        margin-bottom: 0.5rem;
+        font-family: 'Poppins', sans-serif;
+    }
+
+    .register-subtitle {
+        font-size: 1rem;
+        opacity: 0.9;
+        margin: 0;
+    }
+
+    .register-card-body {
+        padding: 2.5rem;
+    }
+
+    .form-group-custom {
+        margin-bottom: 1.5rem;
+    }
+
+    .form-label-custom {
+        display: flex;
+        align-items: center;
+        font-weight: 600;
+        color: #2c3e50;
+        margin-bottom: 0.5rem;
+        font-size: 0.95rem;
+    }
+
+    .form-label-custom i {
+        color: #667eea;
+    }
+
+    .form-control-custom {
+        width: 100%;
+        padding: 12px 20px;
+        border: 2px solid #e9ecef;
+        border-radius: 12px;
+        font-size: 1rem;
+        transition: all 0.3s ease;
+        background: #f8f9fa;
+    }
+
+    .form-control-custom:focus {
+        outline: none;
+        border-color: #667eea;
+        background: white;
+        box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.1);
+        transform: translateY(-2px);
+    }
+
+    .validation-message {
+        display: block;
+        margin-top: 0.5rem;
+        font-size: 0.85rem;
+    }
+
+    .btn-register {
+        width: 100%;
+        padding: 14px 20px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border: none;
+        border-radius: 12px;
+        font-size: 1.1rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 1.5rem;
+        margin-top: 0.5rem;
+        box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+    }
+
+    .btn-register:hover {
+        background: linear-gradient(135deg, #5568d3 0%, #6a3d8f 100%);
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(102, 126, 234, 0.5);
+    }
+
+    .btn-register:active {
+        transform: translateY(0);
+    }
+
+    .register-divider {
+        text-align: center;
+        margin: 2rem 0 1.5rem;
+        position: relative;
+        color: #6c757d;
+        font-size: 0.9rem;
+    }
+
+    .register-divider::before {
+        content: '';
+        position: absolute;
+        top: 50%;
+        left: 0;
+        right: 0;
+        height: 1px;
+        background: #e9ecef;
+    }
+
+    .register-divider span {
+        background: rgba(255, 255, 255, 0.98);
+        padding: 0 1rem;
+        position: relative;
+    }
+
+    .btn-login-link {
+        display: block;
+        width: 100%;
+        padding: 12px 20px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        text-decoration: none;
+        border-radius: 12px;
+        font-size: 1rem;
+        font-weight: 600;
+        text-align: center;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+    }
+
+    .btn-login-link:hover {
+        background: linear-gradient(135deg, #5568d3 0%, #6a3d8f 100%);
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(102, 126, 234, 0.5);
+        color: white;
+    }
+
+    .btn-login-link i {
+        margin-right: 0.5rem;
+    }
+
+    /* Responsive Design */
+    @@media (max-width: 768px) {
+        .register-card-header {
+            padding: 2rem 1.5rem;
+        }
+
+        .register-card-body {
+            padding: 2rem 1.5rem;
+        }
+
+        .register-title {
+            font-size: 1.75rem;
+        }
+
+        .shape {
+            display: none;
+        }
+    }
+</style>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

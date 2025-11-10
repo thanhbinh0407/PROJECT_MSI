@@ -1,0 +1,269 @@
+@model List<PROJECT_MSI.Models.UserVoucher>
+
+@{
+    ViewData["Title"] = "Kho Voucher Của Tôi";
+    var validVouchers = ViewBag.ValidVouchers as List<PROJECT_MSI.Models.UserVoucher> ?? new List<PROJECT_MSI.Models.UserVoucher>();
+    var expiredVouchers = ViewBag.ExpiredVouchers as List<PROJECT_MSI.Models.UserVoucher> ?? new List<PROJECT_MSI.Models.UserVoucher>();
+}
+
+<div class="voucher-page">
+    <div class="voucher-header">
+        <h1 class="page-title">
+            <i class="fas fa-ticket-alt me-3"></i>Kho Voucher Của Tôi
+        </h1>
+        <p class="page-subtitle">Quản lý và sử dụng voucher của bạn</p>
+        <a asp-action="MyMembership" class="btn-view-membership">
+            <i class="fas fa-medal me-2"></i>Xem Rank Của Tôi
+        </a>
+    </div>
+
+    @if (validVouchers.Any())
+    {
+        <div class="voucher-section">
+            <h3 class="section-title"><i class="fas fa-check-circle me-2"></i>Voucher Có Thể Sử Dụng</h3>
+            <div class="voucher-grid">
+                @foreach (var userVoucher in validVouchers)
+                {
+                    if (userVoucher.Voucher != null)
+                    {
+                        <div class="voucher-card valid">
+                            <div class="voucher-code">@userVoucher.Voucher.Code</div>
+                            <h4>@userVoucher.Voucher.Name</h4>
+                            @if (!string.IsNullOrEmpty(userVoucher.Voucher.Description))
+                            {
+                                <p class="voucher-description">@userVoucher.Voucher.Description</p>
+                            }
+                            <div class="voucher-discount">
+                                @if (userVoucher.Voucher.DiscountType == "Percentage")
+                                {
+                                    <span class="discount-badge">Giảm @userVoucher.Voucher.DiscountValue%</span>
+                                    @if (userVoucher.Voucher.MaxDiscountAmount.HasValue)
+                                    {
+                                        <small>Tối đa: @userVoucher.Voucher.MaxDiscountAmount.Value.ToString("N0") VNĐ</small>
+                                    }
+                                }
+                                else
+                                {
+                                    <span class="discount-badge">Giảm @userVoucher.Voucher.DiscountValue.ToString("N0") VNĐ</span>
+                                }
+                            </div>
+                            @if (userVoucher.Voucher.MinOrderAmount.HasValue)
+                            {
+                                <p class="min-order">Đơn hàng tối thiểu: @userVoucher.Voucher.MinOrderAmount.Value.ToString("N0") VNĐ</p>
+                            }
+                            @if (!userVoucher.Voucher.IsPermanent && userVoucher.Voucher.ValidTo.HasValue)
+                            {
+                                <p class="valid-date">Hạn sử dụng: @userVoucher.Voucher.ValidTo.Value.ToString("dd/MM/yyyy")</p>
+                            }
+                            else
+                            {
+                                <p class="valid-date">Vĩnh viễn</p>
+                            }
+                        </div>
+                    }
+                }
+            </div>
+        </div>
+    }
+
+    @if (expiredVouchers.Any())
+    {
+        <div class="voucher-section">
+            <h3 class="section-title"><i class="fas fa-times-circle me-2"></i>Voucher Đã Hết Hạn/Đã Sử Dụng</h3>
+            <div class="voucher-grid">
+                @foreach (var userVoucher in expiredVouchers)
+                {
+                    if (userVoucher.Voucher != null)
+                    {
+                        <div class="voucher-card expired">
+                            <div class="voucher-code">@userVoucher.Voucher.Code</div>
+                            <h4>@userVoucher.Voucher.Name</h4>
+                            <div class="voucher-status">
+                                @if (userVoucher.IsUsed)
+                                {
+                                    <span class="status-badge used">Đã sử dụng</span>
+                                    @if (userVoucher.UsedAt.HasValue)
+                                    {
+                                        <p class="used-date">Ngày sử dụng: @userVoucher.UsedAt.Value.ToString("dd/MM/yyyy")</p>
+                                    }
+                                }
+                                else
+                                {
+                                    <span class="status-badge expired">Đã hết hạn</span>
+                                }
+                            </div>
+                        </div>
+                    }
+                }
+            </div>
+        </div>
+    }
+
+    @if (!validVouchers.Any() && !expiredVouchers.Any())
+    {
+        <div class="empty-state">
+            <i class="fas fa-ticket-alt"></i>
+            <h3>Bạn chưa có voucher nào</h3>
+            <p>Voucher sẽ được admin gửi cho bạn khi có chương trình khuyến mãi</p>
+        </div>
+    }
+</div>
+
+<style>
+    .voucher-page {
+        padding: 2rem 0;
+        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+        min-height: 100vh;
+    }
+
+    .voucher-header {
+        max-width: 1200px;
+        margin: 0 auto 3rem;
+        padding: 0 1.5rem;
+        text-align: center;
+    }
+
+    .page-title {
+        font-size: 2.5rem;
+        font-weight: 700;
+        color: #2c3e50;
+        margin-bottom: 0.5rem;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+
+    .btn-view-membership {
+        display: inline-flex;
+        align-items: center;
+        padding: 12px 24px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        text-decoration: none;
+        border-radius: 25px;
+        font-weight: 600;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+    }
+
+    .btn-view-membership:hover {
+        color: white;
+        transform: translateY(-2px);
+    }
+
+    .voucher-section {
+        max-width: 1200px;
+        margin: 0 auto 3rem;
+        padding: 0 1.5rem;
+    }
+
+    .section-title {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: #2c3e50;
+        margin-bottom: 1.5rem;
+    }
+
+    .voucher-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+        gap: 2rem;
+    }
+
+    .voucher-card {
+        background: white;
+        border-radius: 15px;
+        padding: 1.5rem;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        transition: all 0.3s ease;
+    }
+
+    .voucher-card.valid {
+        border-top: 4px solid #28a745;
+    }
+
+    .voucher-card.expired {
+        border-top: 4px solid #6c757d;
+        opacity: 0.7;
+    }
+
+    .voucher-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+    }
+
+    .voucher-code {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: #667eea;
+        margin-bottom: 0.5rem;
+    }
+
+    .voucher-card h4 {
+        font-size: 1.1rem;
+        font-weight: 600;
+        color: #2c3e50;
+        margin-bottom: 0.5rem;
+    }
+
+    .voucher-description {
+        color: #6c757d;
+        font-size: 0.9rem;
+        margin-bottom: 1rem;
+    }
+
+    .discount-badge {
+        display: inline-block;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 8px 16px;
+        border-radius: 20px;
+        font-weight: 700;
+        font-size: 1.1rem;
+        margin-bottom: 0.5rem;
+    }
+
+    .min-order, .valid-date {
+        font-size: 0.85rem;
+        color: #6c757d;
+        margin: 0.3rem 0;
+    }
+
+    .status-badge {
+        padding: 6px 12px;
+        border-radius: 15px;
+        font-size: 0.85rem;
+        font-weight: 600;
+    }
+
+    .status-badge.used {
+        background: #28a745;
+        color: white;
+    }
+
+    .status-badge.expired {
+        background: #6c757d;
+        color: white;
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 4rem 2rem;
+        max-width: 600px;
+        margin: 0 auto;
+    }
+
+    .empty-state i {
+        font-size: 5rem;
+        color: #ddd;
+        margin-bottom: 1rem;
+    }
+
+    .empty-state h3 {
+        color: #6c757d;
+        margin-bottom: 0.5rem;
+    }
+</style>
+
+

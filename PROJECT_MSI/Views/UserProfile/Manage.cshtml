@@ -1,0 +1,434 @@
+@model IEnumerable<PROJECT_MSI.Models.UserProfile>
+
+<div class="user-profiles-page">
+    <div class="profiles-header">
+        <h1 class="page-title">
+            <i class="fas fa-users-cog me-3"></i>Quản lý hồ sơ người dùng
+        </h1>
+        <p class="page-subtitle">Xem và xác nhận thông tin danh tính khách hàng</p>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success-custom">
+            <i class="fas fa-check-circle me-2"></i>@TempData["SuccessMessage"]
+        </div>
+    }
+
+    <!-- Search and Filter -->
+    <form method="get" asp-action="Manage" class="filter-form">
+        <div class="filter-wrapper">
+            <div class="search-box">
+                <i class="fas fa-search search-icon"></i>
+                <input name="keyword" class="search-input" placeholder="Tìm kiếm theo tên, email, CCCD..." value="@ViewBag.Keyword" />
+            </div>
+            <select name="status" class="status-filter">
+                <option value="">Tất cả trạng thái</option>
+                <option value="Chờ xác nhận" selected="@(ViewBag.Status == "Chờ xác nhận")">Chờ xác nhận</option>
+                <option value="Đã xác nhận" selected="@(ViewBag.Status == "Đã xác nhận")">Đã xác nhận</option>
+                <option value="Từ chối" selected="@(ViewBag.Status == "Từ chối")">Từ chối</option>
+            </select>
+            <button type="submit" class="btn-filter">
+                <i class="fas fa-filter me-2"></i>Lọc
+            </button>
+        </div>
+    </form>
+
+    @if (Model == null || !Model.Any())
+    {
+        <div class="empty-state">
+            <div class="empty-icon">
+                <i class="fas fa-user-slash"></i>
+            </div>
+            <h3 class="empty-title">Chưa có hồ sơ nào</h3>
+            <p class="empty-text">Chưa có người dùng nào cập nhật hồ sơ.</p>
+        </div>
+    }
+    else
+    {
+        <div class="profiles-grid">
+            @foreach (var profile in Model)
+            {
+                <div class="profile-card">
+                    <div class="profile-card-header">
+                        <div class="user-avatar">
+                            <i class="fas fa-user"></i>
+                        </div>
+                        <div class="user-info-header">
+                            <h3 class="user-name">@(profile.FullName ?? profile.User?.UserName ?? "Chưa cập nhật")</h3>
+                            <p class="user-email">@(profile.ContactEmail ?? profile.User?.Email ?? "")</p>
+                        </div>
+                        <span class="status-badge status-@profile.VerificationStatus.ToLower().Replace(" ", "-")">
+                            @profile.VerificationStatus
+                        </span>
+                    </div>
+
+                    <div class="profile-card-body">
+                        <div class="info-row">
+                            <div class="info-icon">
+                                <i class="fas fa-id-card"></i>
+                            </div>
+                            <div class="info-content">
+                                <div class="info-label">CCCD/CMND</div>
+                                <div class="info-value">@(profile.IdentityCardNumber ?? "Chưa cập nhật")</div>
+                            </div>
+                        </div>
+
+                        <div class="info-row">
+                            <div class="info-icon">
+                                <i class="fas fa-phone"></i>
+                            </div>
+                            <div class="info-content">
+                                <div class="info-label">Số điện thoại</div>
+                                <div class="info-value">@(profile.PhoneNumber ?? "Chưa cập nhật")</div>
+                            </div>
+                        </div>
+
+                        <div class="info-row">
+                            <div class="info-icon">
+                                <i class="fas fa-map-marker-alt"></i>
+                            </div>
+                            <div class="info-content">
+                                <div class="info-label">Địa chỉ thường trú</div>
+                                <div class="info-value">@(profile.PermanentAddress ?? "Chưa cập nhật")</div>
+                            </div>
+                        </div>
+
+                        @if (profile.CreatedAt != default)
+                        {
+                            <div class="info-row">
+                                <div class="info-icon">
+                                    <i class="fas fa-calendar"></i>
+                                </div>
+                                <div class="info-content">
+                                    <div class="info-label">Ngày tạo</div>
+                                    <div class="info-value">@profile.CreatedAt.ToString("dd/MM/yyyy")</div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+
+                    <div class="profile-card-footer">
+                        <a asp-action="Details" asp-route-id="@profile.Id" class="btn-view">
+                            <i class="fas fa-eye me-2"></i>Xem chi tiết
+                        </a>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+<style>
+    .user-profiles-page {
+        max-width: 1400px;
+        margin: 0 auto;
+        padding: 2rem 1.5rem;
+    }
+
+    .profiles-header {
+        text-align: center;
+        margin-bottom: 2.5rem;
+    }
+
+    .page-title {
+        font-size: 2.5rem;
+        font-weight: 700;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        margin-bottom: 0.5rem;
+        font-family: 'Poppins', sans-serif;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .page-subtitle {
+        font-size: 1.1rem;
+        color: #6c757d;
+    }
+
+    .alert-success-custom {
+        background: linear-gradient(135deg, #4caf50 0%, #45a049 100%);
+        color: white;
+        padding: 1rem 1.5rem;
+        border-radius: 15px;
+        margin-bottom: 2rem;
+        display: flex;
+        align-items: center;
+        box-shadow: 0 4px 15px rgba(76, 175, 80, 0.3);
+    }
+
+    .filter-form {
+        margin-bottom: 2rem;
+    }
+
+    .filter-wrapper {
+        display: flex;
+        gap: 1rem;
+        background: white;
+        padding: 1rem;
+        border-radius: 15px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+    }
+
+    .search-box {
+        position: relative;
+        flex: 1;
+    }
+
+    .search-icon {
+        position: absolute;
+        left: 15px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #667eea;
+    }
+
+    .search-input {
+        width: 100%;
+        padding: 12px 16px 12px 45px;
+        border: 2px solid #e9ecef;
+        border-radius: 25px;
+        font-size: 1rem;
+        transition: all 0.3s ease;
+    }
+
+    .search-input:focus {
+        outline: none;
+        border-color: #667eea;
+        box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.1);
+    }
+
+    .status-filter {
+        padding: 12px 20px;
+        border: 2px solid #e9ecef;
+        border-radius: 25px;
+        font-size: 1rem;
+        background: white;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+
+    .status-filter:focus {
+        outline: none;
+        border-color: #667eea;
+    }
+
+    .btn-filter {
+        padding: 12px 24px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border: none;
+        border-radius: 25px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        display: flex;
+        align-items: center;
+    }
+
+    .btn-filter:hover {
+        background: linear-gradient(135deg, #5568d3 0%, #6a3d8f 100%);
+        transform: translateY(-2px);
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 4rem 2rem;
+        background: white;
+        border-radius: 20px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+    }
+
+    .empty-icon {
+        font-size: 5rem;
+        color: #667eea;
+        margin-bottom: 1.5rem;
+        opacity: 0.6;
+    }
+
+    .empty-title {
+        font-size: 1.8rem;
+        font-weight: 700;
+        color: #2c3e50;
+        margin-bottom: 0.5rem;
+    }
+
+    .empty-text {
+        color: #6c757d;
+        font-size: 1.1rem;
+    }
+
+    .profiles-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+        gap: 2rem;
+    }
+
+    .profile-card {
+        background: white;
+        border-radius: 20px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        overflow: hidden;
+        transition: all 0.3s ease;
+    }
+
+    .profile-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 15px 40px rgba(102, 126, 234, 0.2);
+    }
+
+    .profile-card-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        padding: 1.5rem;
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        position: relative;
+    }
+
+    .user-avatar {
+        width: 60px;
+        height: 60px;
+        background: rgba(255, 255, 255, 0.2);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 1.8rem;
+        flex-shrink: 0;
+    }
+
+    .user-info-header {
+        flex: 1;
+        color: white;
+    }
+
+    .user-name {
+        font-size: 1.3rem;
+        font-weight: 700;
+        margin-bottom: 0.3rem;
+        color: white;
+    }
+
+    .user-email {
+        font-size: 0.9rem;
+        opacity: 0.9;
+        margin: 0;
+    }
+
+    .status-badge {
+        position: absolute;
+        top: 1rem;
+        right: 1rem;
+        padding: 6px 16px;
+        border-radius: 20px;
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: white;
+    }
+
+    .status-chờ-xác-nhận,
+    .status-chờ-xác-nhận {
+        background: rgba(255, 255, 255, 0.3);
+        backdrop-filter: blur(10px);
+    }
+
+    .status-đã-xác-nhận {
+        background: rgba(76, 175, 80, 0.9);
+    }
+
+    .status-từ-chối {
+        background: rgba(244, 67, 54, 0.9);
+    }
+
+    .profile-card-body {
+        padding: 1.5rem;
+    }
+
+    .info-row {
+        display: flex;
+        align-items: flex-start;
+        gap: 1rem;
+        padding: 1rem;
+        margin-bottom: 0.5rem;
+        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+        border-radius: 12px;
+    }
+
+    .info-icon {
+        width: 40px;
+        height: 40px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 1.1rem;
+        flex-shrink: 0;
+    }
+
+    .info-content {
+        flex: 1;
+    }
+
+    .info-label {
+        font-size: 0.85rem;
+        color: #6c757d;
+        margin-bottom: 0.3rem;
+    }
+
+    .info-value {
+        font-size: 1rem;
+        font-weight: 600;
+        color: #2c3e50;
+        word-break: break-word;
+    }
+
+    .profile-card-footer {
+        padding: 1.5rem;
+        background: #f8f9fa;
+        border-top: 1px solid #e9ecef;
+    }
+
+    .btn-view {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        padding: 12px 24px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        text-decoration: none;
+        border-radius: 25px;
+        font-weight: 600;
+        transition: all 0.3s ease;
+    }
+
+    .btn-view:hover {
+        background: linear-gradient(135deg, #5568d3 0%, #6a3d8f 100%);
+        transform: translateY(-2px);
+        box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        color: white;
+    }
+
+    @@media (max-width: 768px) {
+        .profiles-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .filter-wrapper {
+            flex-direction: column;
+        }
+
+        .search-input {
+            width: 100%;
+        }
+    }
+</style>
+

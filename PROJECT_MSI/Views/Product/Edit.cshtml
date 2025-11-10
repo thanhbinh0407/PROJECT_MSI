@@ -1,0 +1,110 @@
+﻿@model PROJECT_MSI.Models.Product
+
+<!-- Form title -->
+<h2>Edit Product</h2>
+
+<!-- Container for form with vertical scrolling -->
+<div class="form-container">
+    <form asp-action="Edit" method="post" enctype="multipart/form-data">
+        <input type="hidden" asp-for="Id" />
+        <!-- Product name input field -->
+        <div class="form-group">
+            <label asp-for="Name" class="control-label"></label>
+            <input asp-for="Name" class="form-control" />
+            <span asp-validation-for="Name" class="text-danger"></span>
+        </div>
+
+        <!-- Price per day input field -->
+        <div class="form-group">
+            <label asp-for="PricePerDay" class="control-label"></label>
+            <input asp-for="PricePerDay" class="form-control" type="number" step="0.01" />
+            <span asp-validation-for="PricePerDay" class="text-danger"></span>
+        </div>
+
+        <!-- Product description input field -->
+        <div class="form-group">
+            <label asp-for="Description" class="control-label"></label>
+            <input asp-for="Description" class="form-control" />
+            <span asp-validation-for="Description" class="text-danger"></span>
+        </div>
+
+        <!-- Available quantity input field -->
+        <div class="form-group">
+            <label asp-for="QuantityAvailable" class="control-label"></label>
+            <input asp-for="QuantityAvailable" class="form-control" type="number" min="0" />
+            <span asp-validation-for="QuantityAvailable" class="text-danger"></span>
+        </div>
+
+        <!-- Status input field -->
+        <div class="form-group">
+            <label asp-for="Status" class="control-label"></label>
+            <input asp-for="Status" class="form-control" />
+            <span asp-validation-for="Status" class="text-danger"></span>
+        </div>
+
+        <!-- Image file selection field -->
+        <div class="form-group">
+            <label class="control-label">Select Product Image</label>
+            <input type="file" name="imageFile" class="form-control" accept=".jpg,.png" />
+            <span class="text-muted">Accepts .jpg, .png, maximum 2MB</span>
+            @if (!string.IsNullOrEmpty(Model.ImagePath))
+            {
+                <div class="mt-2">
+                    <span>Current Image:</span>
+                    <img src="@Model.ImagePath" alt="Current Image" style="max-width: 100px; height: auto;" />
+                </div>
+            }
+        </div>
+
+        <!-- Category selection field -->
+        <div class="form-group">
+            <label asp-for="CategoryId" class="control-label"></label>
+            <select asp-for="CategoryId" class="form-control" asp-items="@(new SelectList(ViewBag.Categories ?? new List<Category>(), "Id", "Name"))">
+                <option value="">Select Category</option>
+            </select>
+            <span asp-validation-for="CategoryId" class="text-danger"></span>
+        </div>
+
+        <!-- Action buttons -->
+        <div class="form-group">
+            <input type="submit" value="Save" class="btn btn-primary" />
+            <a asp-action="Index" class="btn btn-secondary">Back</a>
+        </div>
+    </form>
+</div>
+
+<!-- Client-side validation script -->
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
+
+<!-- CSS to style the form -->
+<style>
+    .form-container {
+        max-height: 70vh; /* Maximum height */
+        overflow-y: auto; /* Enable vertical scrolling */
+        padding: 15px; /* Padding */
+        border: 1px solid #ddd; /* Light border */
+        border-radius: 5px; /* Rounded corners */
+        background-color: #f9f9f9; /* Background color */
+    }
+
+    .form-group {
+        margin-bottom: 15px; /* Spacing between fields */
+    }
+
+    .form-control {
+        width: 100%; /* Full width */
+        padding: 8px; /* Input padding */
+        border-radius: 4px; /* Rounded input corners */
+    }
+
+    .btn {
+        margin-right: 10px; /* Spacing between buttons */
+        padding: 8px 16px; /* Button size */
+    }
+
+    .text-muted {
+        font-size: 0.9em; /* Note text size */
+    }
+</style>

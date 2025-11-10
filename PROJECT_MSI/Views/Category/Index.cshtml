@@ -1,27 +1,293 @@
-﻿@section Scripts {
-    <partial name="_ValidationScriptsPartial" />
-}
-@model List<PROJECT_MSI.Models.Category>
+﻿@model List<PROJECT_MSI.Models.Category>
 
-<h2>Danh sách danh mục</h2>
+<div class="category-page">
+    <div class="category-header">
+        @if (ViewBag.SearchTerm != null)
+        {
+            <h1 class="page-title">
+                <i class="fas fa-search me-3"></i>Search Results for "@ViewBag.SearchTerm"
+            </h1>
+            <p class="page-subtitle">Found @ViewBag.SearchResults categories matching your search</p>
+        }
+        else
+        {
+            <h1 class="page-title">
+                <i class="fas fa-th-large me-3"></i>Category Collection
+            </h1>
+            <p class="page-subtitle">Explore our premium cosplay categories</p>
+        }
 
-<a asp-action="Create" asp-controller="Category"> Tạo mới </a>
-<table class="table table-striped">
-    <thead>
-        <tr>
-            <th>Tên danh mục</th>
-            <th></th>
-        </tr>
-    </thead>
-    <tbody>
+        @if (User.IsInRole("Admin"))
+        {
+            <a asp-action="Create" asp-controller="Category" class="btn-create-category">
+                <i class="fas fa-plus-circle me-2"></i>Create New Category
+            </a>
+        }
+    </div>
+
+    <div class="category-grid">
         @foreach (var item in Model)
         {
-            <tr>
-                <td>@item.Name</td>
-                <td>
-                    <a asp-action="Details" asp-route-id="@item.Id">Chi tiết</a>
-                </td>
-            </tr>
+            <div class="category-card">
+                <div class="category-image-wrapper">
+                    @if (!string.IsNullOrEmpty(item.ImagePath))
+                    {
+                        <img src="@item.ImagePath" alt="@item.Name" class="category-image" />
+                    }
+                    else
+                    {
+                        <div class="category-placeholder">
+                            <i class="fas fa-image"></i>
+                        </div>
+                    }
+                    <div class="category-overlay">
+                        <div class="category-actions">
+                            <a asp-action="Details" asp-route-id="@item.Id" class="btn-action btn-view" title="View Details">
+                                <i class="fas fa-eye"></i>
+                            </a>
+                            @if (User.IsInRole("Admin"))
+                            {
+                                <a asp-action="Edit" asp-route-id="@item.Id" class="btn-action btn-edit" title="Edit">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                                <a asp-action="Delete" asp-route-id="@item.Id" class="btn-action btn-delete" title="Delete">
+                                    <i class="fas fa-trash"></i>
+                                </a>
+                            }
+                        </div>
+                    </div>
+                </div>
+                <div class="category-content">
+                    <h3 class="category-name">@item.Name</h3>
+                    <p class="category-count">
+                        <i class="fas fa-box me-2"></i>
+                        @(item.Products?.Count ?? 0) @(item.Products?.Count == 1 ? "Product" : "Products")
+                    </p>
+                    <a asp-action="Details" asp-route-id="@item.Id" class="btn-view-details">
+                        <span>View Details</span>
+                        <i class="fas fa-arrow-right ms-2"></i>
+                    </a>
+                </div>
+            </div>
         }
-    </tbody>
-</table>
+    </div>
+</div>
+
+<style>
+    .category-page {
+        padding: 2rem 0;
+        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+        min-height: 100vh;
+    }
+
+    .category-header {
+        max-width: 1200px;
+        margin: 0 auto 3rem;
+        padding: 0 1.5rem;
+        text-align: center;
+    }
+
+    .page-title {
+        font-size: 2.5rem;
+        font-weight: 700;
+        color: #2c3e50;
+        margin-bottom: 0.5rem;
+        font-family: 'Poppins', sans-serif;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+
+    .page-subtitle {
+        font-size: 1.1rem;
+        color: #6c757d;
+        margin-bottom: 2rem;
+    }
+
+    .btn-create-category {
+        display: inline-flex;
+        align-items: center;
+        padding: 12px 24px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        text-decoration: none;
+        border-radius: 25px;
+        font-weight: 600;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+    }
+
+    .btn-create-category:hover {
+        background: linear-gradient(135deg, #5568d3 0%, #6a3d8f 100%);
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(102, 126, 234, 0.5);
+        color: white;
+    }
+
+    .category-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+        gap: 2rem;
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 0 1.5rem;
+    }
+
+    .category-card {
+        background: white;
+        border-radius: 20px;
+        overflow: hidden;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        transition: all 0.3s ease;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .category-card:hover {
+        transform: translateY(-10px);
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+    }
+
+    .category-image-wrapper {
+        position: relative;
+        width: 100%;
+        height: 250px;
+        overflow: hidden;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    }
+
+    .category-image {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform 0.3s ease;
+    }
+
+    .category-card:hover .category-image {
+        transform: scale(1.1);
+    }
+
+    .category-placeholder {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 4rem;
+        opacity: 0.5;
+    }
+
+    .category-overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: linear-gradient(135deg, rgba(102, 126, 234, 0.9), rgba(118, 75, 162, 0.9));
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        opacity: 0;
+        transition: opacity 0.3s ease;
+    }
+
+    .category-card:hover .category-overlay {
+        opacity: 1;
+    }
+
+    .category-actions {
+        display: flex;
+        gap: 1rem;
+    }
+
+    .btn-action {
+        width: 45px;
+        height: 45px;
+        background: rgba(255, 255, 255, 0.2);
+        backdrop-filter: blur(10px);
+        border: 2px solid rgba(255, 255, 255, 0.3);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        text-decoration: none;
+        transition: all 0.3s ease;
+        font-size: 1.1rem;
+    }
+
+    .btn-action:hover {
+        background: white;
+        color: #667eea;
+        transform: scale(1.1);
+    }
+
+    .category-content {
+        padding: 1.5rem;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .category-name {
+        font-size: 1.3rem;
+        font-weight: 700;
+        color: #2c3e50;
+        margin-bottom: 0.5rem;
+        font-family: 'Poppins', sans-serif;
+    }
+
+    .category-count {
+        color: #6c757d;
+        font-size: 0.95rem;
+        margin-bottom: 1rem;
+    }
+
+    .category-count i {
+        color: #667eea;
+    }
+
+    .btn-view-details {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 10px 20px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        text-decoration: none;
+        border-radius: 25px;
+        font-weight: 600;
+        font-size: 0.9rem;
+        transition: all 0.3s ease;
+        margin-top: auto;
+    }
+
+    .btn-view-details:hover {
+        background: linear-gradient(135deg, #5568d3 0%, #6a3d8f 100%);
+        transform: translateY(-2px);
+        color: white;
+    }
+
+    @@media (max-width: 768px) {
+        .category-grid {
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .page-title {
+            font-size: 2rem;
+        }
+
+        .category-header {
+            margin-bottom: 2rem;
+        }
+    }
+
+    @@media (max-width: 480px) {
+        .category-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>

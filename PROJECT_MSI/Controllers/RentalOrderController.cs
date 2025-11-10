@@ -19,78 +19,417 @@ namespace PROJECT_MSI.Controllers
             _userManager = userManager;
         }
 
-        // Danh sách đơn thuê của người dùng hiện tại
-        public async Task<IActionResult> Index()
+        public async Task<IActionResult> Index(string keyword)
         {
             var user = await _userManager.GetUserAsync(User);
-            var orders = await _context.RentalOrders
+            IQueryable<RentalOrder> query = _context.RentalOrders
                 .Include(o => o.Product)
-                .Where(o => o.UserId == user.Id)
-                .ToListAsync();
+                .Where(o => o.UserId == user.Id && o.Status == "Chờ xác nhận"); // Only show pending orders
+
+            if (!string.IsNullOrEmpty(keyword))
+            {
+                query = query.Where(o => o.Product.Name.Contains(keyword));
+            }
+
+            var orders = await query.ToListAsync();
             return View(orders);
         }
 
-        // GET: Hiển thị form tạo đơn (có danh sách sản phẩm để chọn)
-        public async Task<IActionResult> Create()
+        [HttpGet]
+        public async Task<IActionResult> Create(int? productId)
         {
-            ViewBag.Products = await _context.Products.ToListAsync();
-            return View();
+            var user = await _userManager.GetUserAsync(User);
+            var products = await _context.Products.AsNoTracking().ToListAsync();
+            Console.WriteLine($"Số lượng sản phẩm trong ViewBag: {products.Count}, productId từ route: {productId}");
+            if (productId.HasValue)
+            {
+                Console.WriteLine($"Tham số route productId: {productId.Value}");
+            }
+            else
+            {
+                Console.WriteLine("Không tìm thấy productId trong tham số route.");
+            }
+            Console.WriteLine($"Danh sách ID sản phẩm có sẵn: {string.Join(", ", products.Select(p => p.Id))}");
+            ViewBag.Products = products;
+            var model = new RentalOrder
+            {
+                RentalDate = DateTime.Today,
+                ReturnDate = DateTime.Today.AddDays(1)
+            };
+            if (productId.HasValue && products.Any(p => p.Id == productId.Value))
+            {
+                model.ProductId = productId.Value;
+                Console.WriteLine($"Đã chọn productId: {model.ProductId}");
+            }
+            else
+            {
+                Console.WriteLine("productId không hợp lệ hoặc không tìm thấy trong danh sách sản phẩm.");
+            }
+
+            // Lấy thông tin rank của user
+            var userMembership = await _context.UserMemberships
+                .Include(um => um.MembershipRank)
+                .FirstOrDefaultAsync(um => um.UserId == user.Id);
+            ViewBag.UserMembership = userMembership;
+
+            // Lấy danh sách voucher hợp lệ của user
+            var now = DateTime.Now;
+            var validVouchers = await _context.UserVouchers
+                .Include(uv => uv.Voucher)
+                .Where(uv => uv.UserId == user.Id && 
+                            !uv.IsUsed && 
+                            uv.Voucher != null && 
+                            uv.Voucher.IsActive &&
+                            (uv.Voucher.IsPermanent || 
+                             (uv.Voucher.ValidFrom.HasValue && uv.Voucher.ValidTo.HasValue && 
+                              now >= uv.Voucher.ValidFrom.Value && now <= uv.Voucher.ValidTo.Value)))
+                .ToListAsync();
+            ViewBag.ValidVouchers = validVouchers;
+
+            return View(model);
         }
 
-        // POST: Tạo đơn thuê
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create(int productId, DateTime rentalDate, DateTime returnDate)
+        public async Task<IActionResult> Create(RentalOrder model, DateTime rentalDate, DateTime returnDate, int? voucherId = null)
         {
+            Console.WriteLine($"productId: {model.ProductId}, rentalDate: {rentalDate}, returnDate: {returnDate}, voucherId: {voucherId}");
+            
+            var user = await _userManager.GetUserAsync(User);
+            if (user == null)
+                return Unauthorized();
+
             if (returnDate <= rentalDate)
             {
                 ModelState.AddModelError("", "Ngày trả phải sau ngày thuê.");
                 ViewBag.Products = await _context.Products.ToListAsync();
-                return View();
+                
+                var userMembershipTemp = await _context.UserMemberships
+                    .Include(um => um.MembershipRank)
+                    .FirstOrDefaultAsync(um => um.UserId == user.Id);
+                ViewBag.UserMembership = userMembershipTemp;
+                
+                var now = DateTime.Now;
+                var validVouchers = await _context.UserVouchers
+                    .Include(uv => uv.Voucher)
+                    .Where(uv => uv.UserId == user.Id && 
+                                !uv.IsUsed && 
+                                uv.Voucher != null && 
+                                uv.Voucher.IsActive &&
+                                (uv.Voucher.IsPermanent || 
+                                 (uv.Voucher.ValidFrom.HasValue && uv.Voucher.ValidTo.HasValue && 
+                                  now >= uv.Voucher.ValidFrom.Value && now <= uv.Voucher.ValidTo.Value)))
+                    .ToListAsync();
+                ViewBag.ValidVouchers = validVouchers;
+                
+                return View(model);
             }
 
-            var user = await _userManager.GetUserAsync(User);
-            var product = await _context.Products.FindAsync(productId);
-            if (product == null) return NotFound();
+            var product = await _context.Products.FindAsync(model.ProductId);
+            if (product == null)
+            {
+                Console.WriteLine($"Không tìm thấy sản phẩm cho ID: {model.ProductId}");
+                return NotFound();
+            }
 
             var days = (returnDate - rentalDate).Days;
-            var total = days * product.PricePerDay;
+            var originalPrice = days * product.PricePerDay;
+
+            if (!model.TermsAccepted)
+            {
+                ModelState.AddModelError("TermsAccepted", "Bạn phải đồng ý với điều khoản để tiếp tục.");
+                ViewBag.Products = await _context.Products.ToListAsync();
+                
+                var userMembershipTemp = await _context.UserMemberships
+                    .Include(um => um.MembershipRank)
+                    .FirstOrDefaultAsync(um => um.UserId == user.Id);
+                ViewBag.UserMembership = userMembershipTemp;
+                
+                var now = DateTime.Now;
+                var validVouchers = await _context.UserVouchers
+                    .Include(uv => uv.Voucher)
+                    .Where(uv => uv.UserId == user.Id && 
+                                !uv.IsUsed && 
+                                uv.Voucher != null && 
+                                uv.Voucher.IsActive &&
+                                (uv.Voucher.IsPermanent || 
+                                 (uv.Voucher.ValidFrom.HasValue && uv.Voucher.ValidTo.HasValue && 
+                                  now >= uv.Voucher.ValidFrom.Value && now <= uv.Voucher.ValidTo.Value)))
+                    .ToListAsync();
+                ViewBag.ValidVouchers = validVouchers;
+                
+                return View(model);
+            }
+
+            // Tính discount từ rank
+            decimal membershipDiscount = 0;
+            decimal membershipDiscountAmount = 0;
+            var userMembership = await _context.UserMemberships
+                .Include(um => um.MembershipRank)
+                .FirstOrDefaultAsync(um => um.UserId == user.Id);
+            
+            if (userMembership?.MembershipRank != null)
+            {
+                membershipDiscount = userMembership.MembershipRank.DiscountPercentage;
+                membershipDiscountAmount = originalPrice * (membershipDiscount / 100);
+            }
+
+            // Tính discount từ voucher
+            decimal voucherDiscount = 0;
+            UserVoucher? usedVoucher = null;
+            if (voucherId.HasValue)
+            {
+                usedVoucher = await _context.UserVouchers
+                    .Include(uv => uv.Voucher)
+                    .FirstOrDefaultAsync(uv => uv.Id == voucherId.Value && 
+                                               uv.UserId == user.Id && 
+                                               !uv.IsUsed &&
+                                               uv.Voucher != null &&
+                                               uv.Voucher.IsActive);
+
+                if (usedVoucher?.Voucher != null)
+                {
+                    var now = DateTime.Now;
+                    bool isValid = usedVoucher.Voucher.IsPermanent || 
+                                   (usedVoucher.Voucher.ValidFrom.HasValue && 
+                                    usedVoucher.Voucher.ValidTo.HasValue && 
+                                    now >= usedVoucher.Voucher.ValidFrom.Value && 
+                                    now <= usedVoucher.Voucher.ValidTo.Value);
+
+                    if (isValid)
+                    {
+                        // Kiểm tra đơn hàng tối thiểu
+                        decimal priceAfterMembershipDiscount = originalPrice - membershipDiscountAmount;
+                        if (!usedVoucher.Voucher.MinOrderAmount.HasValue || 
+                            priceAfterMembershipDiscount >= usedVoucher.Voucher.MinOrderAmount.Value)
+                        {
+                            if (usedVoucher.Voucher.DiscountType == "Percentage")
+                            {
+                                voucherDiscount = priceAfterMembershipDiscount * (usedVoucher.Voucher.DiscountValue / 100);
+                                if (usedVoucher.Voucher.MaxDiscountAmount.HasValue && 
+                                    voucherDiscount > usedVoucher.Voucher.MaxDiscountAmount.Value)
+                                {
+                                    voucherDiscount = usedVoucher.Voucher.MaxDiscountAmount.Value;
+                                }
+                            }
+                            else // FixedAmount
+                            {
+                                voucherDiscount = usedVoucher.Voucher.DiscountValue;
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Tính tổng giá cuối cùng
+            decimal totalPrice = originalPrice - membershipDiscountAmount - voucherDiscount;
+            if (totalPrice < 0) totalPrice = 0;
 
             var order = new RentalOrder
             {
                 UserId = user.Id,
-                ProductId = productId,
+                ProductId = model.ProductId,
                 RentalDate = rentalDate,
                 ReturnDate = returnDate,
-                TotalPrice = total,
-                Status = "Chờ xác nhận"
+                OriginalPrice = originalPrice,
+                MembershipDiscount = membershipDiscount,
+                VoucherDiscount = voucherDiscount,
+                UsedVoucherId = usedVoucher?.Id,
+                TotalPrice = totalPrice,
+                Status = "Chờ xác nhận",
+                Address = model.Address,
+                PhoneNumber = model.PhoneNumber,
+                TermsAccepted = model.TermsAccepted
             };
 
             _context.RentalOrders.Add(order);
             await _context.SaveChangesAsync();
-            return RedirectToAction(nameof(Index));
+            Console.WriteLine($"Đơn hàng được tạo với ID: {order.Id}");
+
+            // Đánh dấu voucher đã sử dụng ngay khi tạo đơn (không đợi admin duyệt)
+            if (usedVoucher != null && !usedVoucher.IsUsed)
+            {
+                usedVoucher.IsUsed = true;
+                usedVoucher.UsedAt = DateTime.Now;
+                usedVoucher.RentalOrderId = order.Id;
+
+                // Tăng số lượng đã sử dụng của voucher
+                var voucher = await _context.Vouchers.FindAsync(usedVoucher.VoucherId);
+                if (voucher != null)
+                {
+                    voucher.UsedCount++;
+                }
+
+                await _context.SaveChangesAsync();
+            }
+
+            return RedirectToAction("GenerateQRCode", "Payment", new
+            {
+                amount = totalPrice,
+                description = $"Thanh toán đơn thuê #{order.Id}",
+                rentalOrderId = order.Id
+            });
         }
 
-        // Admin: duyệt/hủy đơn
         [Authorize(Roles = "Admin")]
-        public async Task<IActionResult> Manage()
+        public async Task<IActionResult> Manage(string keyword)
         {
-            var orders = await _context.RentalOrders
+            IQueryable<RentalOrder> query = _context.RentalOrders
                 .Include(o => o.Product)
                 .Include(o => o.User)
-                .ToListAsync();
+                .Where(o => o.Status == "Chờ xác nhận"); // Only show pending orders
+
+            if (!string.IsNullOrEmpty(keyword))
+            {
+                query = query.Where(o => o.Product.Name.Contains(keyword) || 
+                                         o.User.UserName.Contains(keyword));
+            }
+
+            var orders = await query.ToListAsync();
+            
+            // Load user profiles for each order
+            var userIds = orders.Select(o => o.UserId).Distinct().ToList();
+            var profiles = await _context.UserProfiles
+                .Where(p => userIds.Contains(p.UserId))
+                .ToDictionaryAsync(p => p.UserId);
+            
+            ViewBag.UserProfiles = profiles;
             return View(orders);
         }
 
         [Authorize(Roles = "Admin")]
         public async Task<IActionResult> UpdateStatus(int id, string status)
         {
-            var order = await _context.RentalOrders.FindAsync(id);
+            var order = await _context.RentalOrders
+                .Include(o => o.Product)
+                .FirstOrDefaultAsync(o => o.Id == id);
             if (order == null) return NotFound();
 
+            var oldStatus = order.Status;
             order.Status = status;
+
+            // Nếu đơn hàng được duyệt, tích điểm cho user và đánh dấu voucher đã sử dụng
+            if ((status == "Đã duyệt" || status == "Approved") && 
+                (oldStatus != "Đã duyệt" && oldStatus != "Approved"))
+            {
+                // Tích điểm cho user (ví dụ: 1 điểm cho mỗi 10,000 VNĐ)
+                var userMembership = await _context.UserMemberships
+                    .Include(um => um.MembershipRank)
+                    .FirstOrDefaultAsync(um => um.UserId == order.UserId);
+
+                if (userMembership != null)
+                {
+                    // Tính điểm tích lũy (ví dụ: 1 điểm cho mỗi 10,000 VNĐ)
+                    int pointsToAdd = (int)(order.TotalPrice / 10000);
+                    userMembership.Points += pointsToAdd;
+                    userMembership.UpdatedAt = DateTime.Now;
+
+                    // Kiểm tra và nâng cấp rank nếu đủ điểm
+                    var allRanks = await _context.MembershipRanks
+                        .OrderByDescending(r => r.RequiredPoints)
+                        .ToListAsync();
+
+                    foreach (var rank in allRanks)
+                    {
+                        if (userMembership.Points >= rank.RequiredPoints)
+                        {
+                            if (userMembership.MembershipRankId != rank.Id)
+                            {
+                                userMembership.MembershipRankId = rank.Id;
+                                userMembership.AchievedAt = DateTime.Now;
+                            }
+                            break;
+                        }
+                    }
+                }
+                else
+                {
+                    // Tạo user membership mới nếu chưa có
+                    var lowestRank = await _context.MembershipRanks
+                        .OrderBy(r => r.RequiredPoints)
+                        .FirstOrDefaultAsync();
+
+                    if (lowestRank != null)
+                    {
+                        int pointsToAdd = (int)(order.TotalPrice / 10000);
+                        userMembership = new UserMembership
+                        {
+                            UserId = order.UserId,
+                            MembershipRankId = lowestRank.Id,
+                            Points = pointsToAdd,
+                            AchievedAt = DateTime.Now
+                        };
+                        _context.UserMemberships.Add(userMembership);
+                    }
+                }
+
+                // Voucher đã được đánh dấu sử dụng ngay khi tạo đơn, không cần xử lý lại ở đây
+            }
+
             await _context.SaveChangesAsync();
             return RedirectToAction(nameof(Manage));
+        }
+
+        [Authorize]
+        public async Task<IActionResult> Cancel(int id)
+        {
+            var user = await _userManager.GetUserAsync(User);
+            var order = await _context.RentalOrders.FirstOrDefaultAsync(o => o.Id == id && o.UserId == user.Id);
+
+            if (order == null || order.Status != "Chờ xác nhận")
+                return BadRequest("Không thể hủy đơn này.");
+
+            order.Status = "Đã hủy";
+            await _context.SaveChangesAsync();
+            return RedirectToAction(nameof(Index));
+        }
+
+        public async Task<IActionResult> FindHistory(string keyword)
+        {
+            var user = await _userManager.GetUserAsync(User);
+            var query = _context.RentalOrders
+                .Include(o => o.Product)
+                .Where(o => o.UserId == user.Id && (o.Status == "Đã duyệt" || o.Status == "Approved" || o.Status == "Đã hủy" || o.Status == "Canceled"));
+
+            if (!string.IsNullOrEmpty(keyword))
+            {
+                query = query.Where(o => o.Product.Name.Contains(keyword));
+            }
+
+            var orders = await query.OrderByDescending(o => o.Id).ToListAsync();
+            return View(orders);
+        }
+
+        // Admin: View all completed/canceled orders grouped by user
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> AdminHistory(string keyword)
+        {
+            var query = _context.RentalOrders
+                .Include(o => o.Product)
+                .Include(o => o.User)
+                .Where(o => o.Status == "Đã duyệt" || o.Status == "Approved" || o.Status == "Đã hủy" || o.Status == "Canceled");
+
+            if (!string.IsNullOrEmpty(keyword))
+            {
+                query = query.Where(o => o.Product.Name.Contains(keyword) || 
+                                         o.User.UserName.Contains(keyword));
+            }
+
+            var orders = await query.OrderByDescending(o => o.Id).ToListAsync();
+            
+            // Group by user
+            var groupedOrders = orders
+                .GroupBy(o => new { o.UserId, o.User.UserName, o.User.Email })
+                .Select(g => new AdminHistoryViewModel
+                {
+                    UserId = g.Key.UserId,
+                    UserName = g.Key.UserName ?? "Unknown",
+                    UserEmail = g.Key.Email ?? "",
+                    Orders = g.ToList()
+                })
+                .ToList();
+
+            return View(groupedOrders);
         }
     }
 }

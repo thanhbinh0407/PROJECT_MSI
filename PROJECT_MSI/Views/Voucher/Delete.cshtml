@@ -1,0 +1,85 @@
+@model PROJECT_MSI.Models.Voucher
+
+@{
+    ViewData["Title"] = "Xóa Voucher";
+}
+
+<h2>Xóa Voucher</h2>
+
+<h3>Bạn có chắc chắn muốn xóa voucher này?</h3>
+<div class="delete-container">
+    <dl class="row">
+        <dt class="col-sm-3">Mã:</dt>
+        <dd class="col-sm-9"><strong>@Model.Code</strong></dd>
+
+        <dt class="col-sm-3">Tên:</dt>
+        <dd class="col-sm-9">@Model.Name</dd>
+
+        @if (ViewBag.ReceivedCount != null && (int)ViewBag.ReceivedCount > 0)
+        {
+            <div class="alert alert-warning">
+                <strong>Cảnh báo:</strong> Có @ViewBag.ReceivedCount người dùng đã nhận voucher này. Không thể xóa!
+            </div>
+        }
+    </dl>
+
+    <form asp-action="Delete" method="post">
+        <input type="hidden" asp-for="Id" />
+        <div class="form-group">
+            @if (ViewBag.ReceivedCount != null && (int)ViewBag.ReceivedCount > 0)
+            {
+                <button type="submit" class="btn btn-danger" disabled>Không thể xóa</button>
+            }
+            else
+            {
+                <button type="submit" class="btn btn-danger">Xóa</button>
+            }
+            <a asp-action="Index" class="btn btn-secondary">Quay lại</a>
+        </div>
+    </form>
+</div>
+
+<style>
+    .delete-container {
+        max-width: 600px;
+        margin: 0 auto;
+        padding: 2rem;
+        background: white;
+        border-radius: 10px;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+    }
+
+    .alert-warning {
+        background: #fff3cd;
+        color: #856404;
+        padding: 1rem;
+        border-radius: 5px;
+        border: 1px solid #ffeeba;
+        margin: 1rem 0;
+    }
+
+    .btn {
+        padding: 10px 20px;
+        border-radius: 5px;
+        text-decoration: none;
+        margin-right: 10px;
+        border: none;
+    }
+
+    .btn-danger {
+        background: #dc3545;
+        color: white;
+    }
+
+    .btn-danger:disabled {
+        background: #ccc;
+        cursor: not-allowed;
+    }
+
+    .btn-secondary {
+        background: #6c757d;
+        color: white;
+    }
+</style>
+
+

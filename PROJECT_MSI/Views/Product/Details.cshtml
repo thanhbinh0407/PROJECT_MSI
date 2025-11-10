@@ -1,5 +1,834 @@
-﻿@*
-    For more information on enabling MVC for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
-*@
-@{
-}
+﻿@model PROJECT_MSI.Models.Product
+
+<div class="product-details-page">
+    <div class="product-header">
+        <a asp-action="Index" class="btn-back">
+            <i class="fas fa-arrow-left me-2"></i>Back to Products
+        </a>
+    </div>
+
+    <div class="product-details-container">
+        <div class="product-main-card">
+            <div class="product-image-section">
+            @if (!string.IsNullOrEmpty(Model.ImagePath))
+            {
+                    <div class="product-image-wrapper">
+                        <img src="@Model.ImagePath" alt="@Model.Name" class="product-main-image" />
+                        <div class="image-overlay"></div>
+                    </div>
+            }
+            else
+            {
+                    <div class="product-image-placeholder">
+                        <i class="fas fa-image"></i>
+                        <p>No Image Available</p>
+                    </div>
+                }
+            </div>
+
+            <div class="product-info-section">
+                <div class="product-badge">
+                    <i class="fas fa-tag me-2"></i>@(Model.Category?.Name ?? "Unclassified")
+                </div>
+                <h1 class="product-title">@Model.Name</h1>
+                
+                <div class="product-price-section">
+                    <div class="price-main">
+                        <span class="price-amount">@Model.PricePerDay.ToString("N0")</span>
+                        <span class="price-currency">VND</span>
+                    </div>
+                    <span class="price-period">per day</span>
+                </div>
+
+                <div class="product-details-grid">
+                    <div class="detail-item">
+                        <div class="detail-icon">
+                            <i class="fas fa-box"></i>
+                        </div>
+                        <div class="detail-content">
+                            <div class="detail-label">Available Quantity</div>
+                            <div class="detail-value">@Model.QuantityAvailable units</div>
+                        </div>
+                    </div>
+
+                    <div class="detail-item">
+                        <div class="detail-icon">
+                            <i class="fas fa-info-circle"></i>
+                        </div>
+                        <div class="detail-content">
+                            <div class="detail-label">Status</div>
+                            <div class="detail-value">@(Model.Status ?? "Available")</div>
+                        </div>
+                    </div>
+                </div>
+
+                @if (!string.IsNullOrEmpty(Model.Description))
+                {
+                    <div class="product-description-section">
+                        <h3 class="section-title-sm">
+                            <i class="fas fa-align-left me-2"></i>Description
+                        </h3>
+                        <p class="description-text">@Model.Description</p>
+                    </div>
+                }
+
+                <div class="product-actions">
+                    <a asp-controller="RentalOrder" asp-action="Create" asp-route-productId="@Model.Id" class="btn-rent-now">
+                        <i class="fas fa-calendar-alt me-2"></i>Rent Now
+                    </a>
+                    @if (User.IsInRole("Admin"))
+                    {
+                        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn-action-admin btn-edit">
+                            <i class="fas fa-edit me-2"></i>Edit
+                        </a>
+                        <a asp-action="Delete" asp-route-id="@Model.Id" class="btn-action-admin btn-delete">
+                            <i class="fas fa-trash me-2"></i>Delete
+                        </a>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Review Section -->
+        <div class="review-section">
+            <div class="review-header">
+                <h2 class="section-title">
+                    <i class="fas fa-comments me-3"></i>Customer Reviews
+                </h2>
+                @if (!User.Identity.IsAuthenticated)
+                {
+                    <p class="login-prompt">
+                        <a asp-area="Identity" asp-page="/Account/Login" class="login-link">
+                            <i class="fas fa-sign-in-alt me-2"></i>Log in to write a review
+                        </a>
+                    </p>
+                }
+            </div>
+
+            @if (TempData["SuccessMessage"] != null)
+            {
+                <div class="alert-success-custom">
+                    <i class="fas fa-check-circle me-2"></i>@TempData["SuccessMessage"]
+                </div>
+            }
+
+    @if (User.Identity.IsAuthenticated)
+    {
+                <div class="review-form-card">
+                    <h3 class="form-title">
+                        <i class="fas fa-pen me-2"></i>Write Your Review
+                    </h3>
+                    <form asp-controller="Review" asp-action="Create" method="post" class="review-form">
+            <input type="hidden" name="productId" value="@Model.Id" />
+                        <div class="form-group-rating">
+                            <label class="form-label-custom">
+                                <i class="fas fa-star me-2"></i>Rating
+                            </label>
+                            <select name="rating" class="form-select-custom" required>
+                                <option value="5">⭐⭐⭐⭐⭐ 5 Stars</option>
+                                <option value="4">⭐⭐⭐⭐ 4 Stars</option>
+                                <option value="3">⭐⭐⭐ 3 Stars</option>
+                                <option value="2">⭐⭐ 2 Stars</option>
+                                <option value="1">⭐ 1 Star</option>
+                </select>
+            </div>
+                        <div class="form-group-comment">
+                            <label class="form-label-custom">
+                                <i class="fas fa-comment me-2"></i>Your Comment
+                            </label>
+                            <textarea name="comment" class="form-textarea-custom" rows="5" placeholder="Share your experience with this product..."></textarea>
+            </div>
+                        <button type="submit" class="btn-submit-review">
+                            <i class="fas fa-paper-plane me-2"></i>Submit Review
+                        </button>
+        </form>
+                </div>
+            }
+
+            <div class="reviews-list">
+        @if (Model.Reviews?.Any() ?? false)
+        {
+            @foreach (var review in Model.Reviews)
+            {
+                        <div class="review-card-item">
+                            <div class="review-header-item">
+                                <div class="reviewer-info">
+                                    <div class="reviewer-avatar">
+                                        <i class="fas fa-user"></i>
+                                    </div>
+                                    <div class="reviewer-details">
+                                        <div class="reviewer-name">@review.User?.FullName</div>
+                                        <div class="review-date">@review.CreatedAt.ToString("dd MMM yyyy")</div>
+                                    </div>
+                                </div>
+                                <div class="review-rating">
+                                    @for (int i = 0; i < 5; i++)
+                                    {
+                                        <i class="fas fa-star @(i < review.Rating ? "star-filled" : "star-empty")"></i>
+                                    }
+                                </div>
+                    </div>
+                            <p class="review-comment">@review.Comment</p>
+                    @if (User.Identity.IsAuthenticated)
+                    {
+                                <div class="review-interactions">
+                                    <button class="btn-interaction btn-like @(review.Likes > 0 ? "has-likes" : "")" data-review-id="@review.Id" data-action="like">
+                                        <i class="fas fa-thumbs-up me-1"></i>
+                                        <span class="like-count">@review.Likes</span>
+                            </button>
+                                    <button class="btn-interaction btn-dislike @(review.Dislikes > 0 ? "has-dislikes" : "")" data-review-id="@review.Id" data-action="dislike">
+                                        <i class="fas fa-thumbs-down me-1"></i>
+                                        <span class="dislike-count">@review.Dislikes</span>
+                            </button>
+                        </div>
+                    }
+                </div>
+            }
+        }
+        else
+        {
+                    <div class="empty-reviews">
+                        <i class="fas fa-comment-slash"></i>
+                        <p>No reviews yet. Be the first to review this product!</p>
+                    </div>
+        }
+    </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .product-details-page {
+        padding: 2rem 0;
+        min-height: 100vh;
+        max-width: 1400px;
+        margin: 0 auto;
+        padding-left: 2rem;
+        padding-right: 2rem;
+    }
+
+    .product-header {
+        margin-bottom: 2rem;
+    }
+
+    .btn-back {
+        display: inline-flex;
+        align-items: center;
+        padding: 10px 20px;
+        background: white;
+        color: #667eea;
+        text-decoration: none;
+        border-radius: 25px;
+        font-weight: 600;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+    }
+
+    .btn-back:hover {
+        background: #667eea;
+        color: white;
+        transform: translateX(-5px);
+    }
+
+    .product-details-container {
+        display: flex;
+        flex-direction: column;
+        gap: 3rem;
+    }
+
+    .product-main-card {
+        background: white;
+        border-radius: 25px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        overflow: hidden;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0;
+    }
+
+    .product-image-section {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 3rem;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .product-image-wrapper {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        border-radius: 20px;
+        overflow: hidden;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+    }
+
+    .product-main-image {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform 0.5s ease;
+    }
+
+    .product-image-wrapper:hover .product-main-image {
+        transform: scale(1.05);
+    }
+
+    .image-overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: linear-gradient(135deg, rgba(102, 126, 234, 0.1), rgba(118, 75, 162, 0.1));
+        opacity: 0;
+        transition: opacity 0.3s ease;
+    }
+
+    .product-image-wrapper:hover .image-overlay {
+        opacity: 1;
+    }
+
+    .product-image-placeholder {
+        text-align: center;
+        color: white;
+        opacity: 0.7;
+    }
+
+    .product-image-placeholder i {
+        font-size: 5rem;
+        margin-bottom: 1rem;
+    }
+
+    .product-info-section {
+        padding: 3rem;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .product-badge {
+        display: inline-flex;
+        align-items: center;
+        padding: 6px 15px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border-radius: 20px;
+        font-size: 0.85rem;
+        font-weight: 600;
+        margin-bottom: 1.5rem;
+        width: fit-content;
+    }
+
+    .product-title {
+        font-size: 2.5rem;
+        font-weight: 700;
+        color: #2c3e50;
+        margin-bottom: 1.5rem;
+        font-family: 'Poppins', sans-serif;
+        line-height: 1.2;
+    }
+
+    .product-price-section {
+        margin-bottom: 2rem;
+        padding: 1.5rem;
+        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+        border-radius: 15px;
+    }
+
+    .price-main {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        margin-bottom: 0.5rem;
+    }
+
+    .price-amount {
+        font-size: 2.5rem;
+        font-weight: 700;
+        color: #667eea;
+        font-family: 'Poppins', sans-serif;
+    }
+
+    .price-currency {
+        font-size: 1.2rem;
+        color: #6c757d;
+        font-weight: 600;
+    }
+
+    .price-period {
+        font-size: 0.9rem;
+        color: #6c757d;
+    }
+
+    .product-details-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1rem;
+        margin-bottom: 2rem;
+    }
+
+    .detail-item {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        padding: 1rem;
+        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+        border-radius: 15px;
+    }
+
+    .detail-icon {
+        width: 50px;
+        height: 50px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 1.2rem;
+    }
+
+    .detail-label {
+        font-size: 0.85rem;
+        color: #6c757d;
+        margin-bottom: 0.3rem;
+    }
+
+    .detail-value {
+        font-size: 1.1rem;
+        font-weight: 600;
+        color: #2c3e50;
+    }
+
+    .product-description-section {
+        margin-bottom: 2rem;
+    }
+
+    .section-title-sm {
+        font-size: 1.2rem;
+        font-weight: 700;
+        color: #2c3e50;
+        margin-bottom: 1rem;
+        font-family: 'Poppins', sans-serif;
+    }
+
+    .description-text {
+        color: #6c757d;
+        line-height: 1.8;
+        font-size: 1rem;
+    }
+
+    .product-actions {
+        display: flex;
+        gap: 1rem;
+        flex-wrap: wrap;
+        margin-top: auto;
+    }
+
+    .btn-rent-now {
+        flex: 1;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 14px 28px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        text-decoration: none;
+        border-radius: 25px;
+        font-weight: 600;
+        font-size: 1.1rem;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+    }
+
+    .btn-rent-now:hover {
+        background: linear-gradient(135deg, #5568d3 0%, #6a3d8f 100%);
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(102, 126, 234, 0.5);
+        color: white;
+    }
+
+    .btn-action-admin {
+        display: inline-flex;
+        align-items: center;
+        padding: 12px 24px;
+        border-radius: 25px;
+        font-weight: 600;
+        text-decoration: none;
+        transition: all 0.3s ease;
+        font-size: 0.95rem;
+    }
+
+    .btn-edit {
+        background: linear-gradient(135deg, #ffc107 0%, #ff9800 100%);
+        color: white;
+        box-shadow: 0 4px 15px rgba(255, 193, 7, 0.4);
+    }
+
+    .btn-edit:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(255, 193, 7, 0.5);
+        color: white;
+    }
+
+    .btn-delete {
+        background: linear-gradient(135deg, #f44336 0%, #d32f2f 100%);
+        color: white;
+        box-shadow: 0 4px 15px rgba(244, 67, 54, 0.4);
+    }
+
+    .btn-delete:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(244, 67, 54, 0.5);
+        color: white;
+    }
+
+    /* Review Section */
+    .review-section {
+        background: white;
+        border-radius: 25px;
+        padding: 2.5rem;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+    }
+
+    .review-header {
+        margin-bottom: 2rem;
+        border-bottom: 2px solid #f0f0f0;
+        padding-bottom: 1.5rem;
+    }
+
+    .section-title {
+        font-size: 2rem;
+        font-weight: 700;
+        color: #2c3e50;
+        margin-bottom: 0.5rem;
+        font-family: 'Poppins', sans-serif;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+
+    .login-prompt {
+        margin: 0;
+    }
+
+    .login-link {
+        color: #667eea;
+        text-decoration: none;
+        font-weight: 600;
+        transition: all 0.3s ease;
+    }
+
+    .login-link:hover {
+        color: #764ba2;
+        text-decoration: underline;
+    }
+
+    .alert-success-custom {
+        padding: 1rem 1.5rem;
+        background: linear-gradient(135deg, #4caf50 0%, #388e3c 100%);
+        color: white;
+        border-radius: 15px;
+        margin-bottom: 2rem;
+        font-weight: 600;
+        box-shadow: 0 4px 15px rgba(76, 175, 80, 0.3);
+    }
+
+    .review-form-card {
+        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+        padding: 2rem;
+        border-radius: 20px;
+        margin-bottom: 3rem;
+    }
+
+    .form-title {
+        font-size: 1.3rem;
+        font-weight: 700;
+        color: #2c3e50;
+        margin-bottom: 1.5rem;
+        font-family: 'Poppins', sans-serif;
+    }
+
+    .review-form {
+        display: flex;
+        flex-direction: column;
+        gap: 1.5rem;
+    }
+
+    .form-group-rating,
+    .form-group-comment {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+
+    .form-label-custom {
+        font-weight: 600;
+        color: #2c3e50;
+        display: flex;
+        align-items: center;
+    }
+
+    .form-label-custom i {
+        color: #667eea;
+    }
+
+    .form-select-custom,
+    .form-textarea-custom {
+        padding: 12px 20px;
+        border: 2px solid #e9ecef;
+        border-radius: 12px;
+        font-size: 1rem;
+        transition: all 0.3s ease;
+        background: white;
+    }
+
+    .form-select-custom:focus,
+    .form-textarea-custom:focus {
+        outline: none;
+        border-color: #667eea;
+        box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.1);
+    }
+
+    .btn-submit-review {
+        padding: 14px 28px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border: none;
+        border-radius: 25px;
+        font-weight: 600;
+        font-size: 1rem;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        align-self: flex-start;
+    }
+
+    .btn-submit-review:hover {
+        background: linear-gradient(135deg, #5568d3 0%, #6a3d8f 100%);
+            transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(102, 126, 234, 0.5);
+    }
+
+    .reviews-list {
+        display: flex;
+        flex-direction: column;
+        gap: 1.5rem;
+    }
+
+    .review-card-item {
+        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+        padding: 1.5rem;
+        border-radius: 15px;
+        transition: all 0.3s ease;
+        border: 2px solid transparent;
+    }
+
+    .review-card-item:hover {
+        border-color: #667eea;
+            transform: translateY(-3px);
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+    }
+
+    .review-header-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1rem;
+    }
+
+    .reviewer-info {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    .reviewer-avatar {
+        width: 50px;
+        height: 50px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 1.2rem;
+    }
+
+    .reviewer-name {
+        font-weight: 700;
+        color: #2c3e50;
+        font-size: 1.1rem;
+    }
+
+    .review-date {
+        font-size: 0.85rem;
+        color: #6c757d;
+    }
+
+    .review-rating {
+        display: flex;
+        gap: 3px;
+    }
+
+    .review-rating .fa-star {
+        font-size: 1.2rem;
+    }
+
+    .star-filled {
+        color: #ffc107;
+    }
+
+    .star-empty {
+        color: #e0e0e0;
+    }
+
+    .review-comment {
+        color: #6c757d;
+        line-height: 1.8;
+        margin-bottom: 1rem;
+    }
+
+    .review-interactions {
+        display: flex;
+        gap: 1rem;
+    }
+
+    .btn-interaction {
+        display: inline-flex;
+        align-items: center;
+        padding: 8px 16px;
+        background: white;
+        border: 2px solid #e9ecef;
+        border-radius: 20px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        font-size: 0.9rem;
+    }
+
+    .btn-interaction i {
+        color: #667eea;
+    }
+
+    .btn-like:hover {
+        border-color: #4caf50;
+        background: rgba(76, 175, 80, 0.1);
+    }
+
+    .btn-like.has-likes {
+        border-color: #4caf50;
+        background: rgba(76, 175, 80, 0.1);
+        color: #4caf50;
+    }
+
+    .btn-dislike:hover {
+        border-color: #f44336;
+        background: rgba(244, 67, 54, 0.1);
+    }
+
+    .btn-dislike.has-dislikes {
+        border-color: #f44336;
+        background: rgba(244, 67, 54, 0.1);
+        color: #f44336;
+    }
+
+    .empty-reviews {
+        text-align: center;
+        padding: 4rem 2rem;
+        color: #6c757d;
+    }
+
+    .empty-reviews i {
+        font-size: 4rem;
+        margin-bottom: 1rem;
+        opacity: 0.3;
+    }
+
+    @@media (max-width: 968px) {
+        .product-main-card {
+            grid-template-columns: 1fr;
+        }
+
+        .product-image-section {
+            min-height: 300px;
+        }
+
+        .product-details-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    @@media (max-width: 768px) {
+        .product-details-page {
+            padding-left: 1rem;
+            padding-right: 1rem;
+        }
+
+        .product-info-section {
+            padding: 2rem;
+        }
+
+        .product-title {
+            font-size: 2rem;
+        }
+
+        .review-section {
+            padding: 1.5rem;
+        }
+    }
+</style>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script>
+    $(document).ready(function () {
+        $('.btn-interaction').click(function () {
+            var button = $(this);
+            var reviewId = button.data('review-id');
+            var action = button.data('action');
+
+            $.ajax({
+                url: '/Review/Interact',
+                type: 'POST',
+                data: { reviewId: reviewId, action: action },
+                success: function (response) {
+                    if (response.success) {
+                        if (action === "like") {
+                            button.find(".like-count").text(response.count);
+                            button.siblings(".btn-dislike").find(".dislike-count").text(response.otherCount);
+                            
+                            if (response.count > 0) {
+                                button.addClass('has-likes');
+                            } else {
+                                button.removeClass('has-likes');
+                            }
+                            if (response.otherCount === 0) {
+                                button.siblings(".btn-dislike").removeClass('has-dislikes');
+                            }
+                        } else {
+                            button.find(".dislike-count").text(response.count);
+                            button.siblings(".btn-like").find(".like-count").text(response.otherCount);
+                            
+                            if (response.count > 0) {
+                                button.addClass('has-dislikes');
+                            } else {
+                                button.removeClass('has-dislikes');
+                            }
+                            if (response.otherCount === 0) {
+                                button.siblings(".btn-like").removeClass('has-likes');
+                            }
+                        }
+                    } else {
+                        alert(response.message || 'You have already interacted with this review or need to log in.');
+                    }
+                },
+                error: function () {
+                    alert('An error occurred, please try again.');
+                }
+            });
+        });
+    });
+</script>

@@ -1,0 +1,273 @@
+@model List<PROJECT_MSI.Models.Voucher>
+
+@{
+    ViewData["Title"] = "Quản lý Voucher";
+}
+
+<div class="voucher-page">
+    <div class="voucher-header">
+        <h1 class="page-title">
+            <i class="fas fa-ticket-alt me-3"></i>Quản lý Voucher
+        </h1>
+        <p class="page-subtitle">Quản lý các voucher và gửi cho người dùng</p>
+        <a asp-action="Create" class="btn-create-voucher">
+            <i class="fas fa-plus-circle me-2"></i>Tạo Voucher Mới
+        </a>
+        <a asp-action="ResetUserRank" class="btn-reset-rank">
+            <i class="fas fa-redo me-2"></i>Reset Rank Người Dùng
+        </a>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success">@TempData["SuccessMessage"]</div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger">@TempData["ErrorMessage"]</div>
+    }
+
+    <div class="voucher-table">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Mã</th>
+                    <th>Tên</th>
+                    <th>Loại</th>
+                    <th>Giá trị</th>
+                    <th>Hạn sử dụng</th>
+                    <th>Đã sử dụng</th>
+                    <th>Trạng thái</th>
+                    <th>Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var voucher in Model)
+                {
+                    <tr>
+                        <td><strong>@voucher.Code</strong></td>
+                        <td>@voucher.Name</td>
+                        <td>
+                            @if (voucher.DiscountType == "Percentage")
+                            {
+                                <span class="badge badge-percentage">@voucher.DiscountValue%</span>
+                            }
+                            else
+                            {
+                                <span class="badge badge-fixed">@voucher.DiscountValue.ToString("N0") VNĐ</span>
+                            }
+                        </td>
+                        <td>
+                            @if (voucher.DiscountType == "Percentage")
+                            {
+                                <span>@voucher.DiscountValue%</span>
+                                @if (voucher.MaxDiscountAmount.HasValue)
+                                {
+                                    <br /><small>Tối đa: @voucher.MaxDiscountAmount.Value.ToString("N0") VNĐ</small>
+                                }
+                            }
+                            else
+                            {
+                                <span>@voucher.DiscountValue.ToString("N0") VNĐ</span>
+                            }
+                        </td>
+                        <td>
+                            @if (voucher.IsPermanent)
+                            {
+                                <span class="badge badge-permanent">Vĩnh viễn</span>
+                            }
+                            else if (voucher.ValidFrom.HasValue && voucher.ValidTo.HasValue)
+                            {
+                                <small>@voucher.ValidFrom.Value.ToString("dd/MM/yyyy") - @voucher.ValidTo.Value.ToString("dd/MM/yyyy")</small>
+                            }
+                        </td>
+                        <td>
+                            @voucher.UsedCount
+                            @if (voucher.Quantity.HasValue)
+                            {
+                                <span>/ @voucher.Quantity.Value</span>
+                            }
+                            else
+                            {
+                                <span>/ ∞</span>
+                            }
+                        </td>
+                        <td>
+                            @if (voucher.IsActive)
+                            {
+                                <span class="badge badge-active">Hoạt động</span>
+                            }
+                            else
+                            {
+                                <span class="badge badge-inactive">Tạm ngưng</span>
+                            }
+                        </td>
+                        <td>
+                            <div class="action-buttons">
+                                <a asp-action="Details" asp-route-id="@voucher.Id" class="btn-action btn-view" title="Chi tiết">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+                                <a asp-action="Edit" asp-route-id="@voucher.Id" class="btn-action btn-edit" title="Sửa">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                                <a asp-action="SendToUser" asp-route-id="@voucher.Id" class="btn-action btn-send" title="Gửi">
+                                    <i class="fas fa-paper-plane"></i>
+                                </a>
+                                <a asp-action="Delete" asp-route-id="@voucher.Id" class="btn-action btn-delete" title="Xóa">
+                                    <i class="fas fa-trash"></i>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<style>
+    .voucher-page {
+        padding: 2rem 0;
+        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+        min-height: 100vh;
+    }
+
+    .voucher-header {
+        max-width: 1400px;
+        margin: 0 auto 3rem;
+        padding: 0 1.5rem;
+        text-align: center;
+    }
+
+    .page-title {
+        font-size: 2.5rem;
+        font-weight: 700;
+        color: #2c3e50;
+        margin-bottom: 0.5rem;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+
+    .voucher-header .btn {
+        display: inline-flex;
+        align-items: center;
+        padding: 12px 24px;
+        color: white;
+        text-decoration: none;
+        border-radius: 25px;
+        font-weight: 600;
+        transition: all 0.3s ease;
+        margin: 0 0.5rem;
+    }
+
+    .btn-create-voucher {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    }
+
+    .btn-reset-rank {
+        background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+    }
+
+    .voucher-table {
+        max-width: 1400px;
+        margin: 0 auto;
+        padding: 0 1.5rem;
+        background: white;
+        border-radius: 10px;
+        overflow: hidden;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+    }
+
+    .table {
+        width: 100%;
+        margin: 0;
+    }
+
+    .table th {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 1rem;
+        font-weight: 600;
+    }
+
+    .table td {
+        padding: 1rem;
+        border-bottom: 1px solid #eee;
+    }
+
+    .badge {
+        padding: 4px 8px;
+        border-radius: 4px;
+        font-size: 0.85rem;
+        font-weight: 600;
+    }
+
+    .badge-percentage {
+        background: #28a745;
+        color: white;
+    }
+
+    .badge-fixed {
+        background: #17a2b8;
+        color: white;
+    }
+
+    .badge-permanent {
+        background: #ffc107;
+        color: #000;
+    }
+
+    .badge-active {
+        background: #28a745;
+        color: white;
+    }
+
+    .badge-inactive {
+        background: #6c757d;
+        color: white;
+    }
+
+    .action-buttons {
+        display: flex;
+        gap: 0.5rem;
+    }
+
+    .btn-action {
+        width: 35px;
+        height: 35px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        text-decoration: none;
+        transition: all 0.3s ease;
+    }
+
+    .btn-view {
+        background: #667eea;
+        color: white;
+    }
+
+    .btn-edit {
+        background: #28a745;
+        color: white;
+    }
+
+    .btn-send {
+        background: #17a2b8;
+        color: white;
+    }
+
+    .btn-delete {
+        background: #dc3545;
+        color: white;
+    }
+
+    .btn-action:hover {
+        transform: scale(1.1);
+    }
+</style>
+
+

@@ -1,0 +1,178 @@
+@model PROJECT_MSI.Models.Voucher
+
+@{
+    ViewData["Title"] = "Chi tiết Voucher";
+}
+
+<h2>Chi tiết Voucher: @Model.Code</h2>
+
+<div class="details-container">
+    <dl class="row">
+        <dt class="col-sm-3">Mã Voucher:</dt>
+        <dd class="col-sm-9"><strong>@Model.Code</strong></dd>
+
+        <dt class="col-sm-3">Tên:</dt>
+        <dd class="col-sm-9">@Model.Name</dd>
+
+        @if (!string.IsNullOrEmpty(Model.Description))
+        {
+            <dt class="col-sm-3">Mô tả:</dt>
+            <dd class="col-sm-9">@Model.Description</dd>
+        }
+
+        <dt class="col-sm-3">Loại giảm giá:</dt>
+        <dd class="col-sm-9">
+            @if (Model.DiscountType == "Percentage")
+            {
+                <span class="badge badge-success">@Model.DiscountValue%</span>
+            }
+            else
+            {
+                <span class="badge badge-info">@Model.DiscountValue.ToString("N0") VNĐ</span>
+            }
+        </dd>
+
+        @if (Model.DiscountType == "Percentage" && Model.MaxDiscountAmount.HasValue)
+        {
+            <dt class="col-sm-3">Giảm tối đa:</dt>
+            <dd class="col-sm-9">@Model.MaxDiscountAmount.Value.ToString("N0") VNĐ</dd>
+        }
+
+        @if (Model.MinOrderAmount.HasValue)
+        {
+            <dt class="col-sm-3">Đơn hàng tối thiểu:</dt>
+            <dd class="col-sm-9">@Model.MinOrderAmount.Value.ToString("N0") VNĐ</dd>
+        }
+
+        <dt class="col-sm-3">Hạn sử dụng:</dt>
+        <dd class="col-sm-9">
+            @if (Model.IsPermanent)
+            {
+                <span class="badge badge-warning">Vĩnh viễn</span>
+            }
+            else if (Model.ValidFrom.HasValue && Model.ValidTo.HasValue)
+            {
+                <span>@Model.ValidFrom.Value.ToString("dd/MM/yyyy HH:mm") - @Model.ValidTo.Value.ToString("dd/MM/yyyy HH:mm")</span>
+            }
+        </dd>
+
+        <dt class="col-sm-3">Số lượng:</dt>
+        <dd class="col-sm-9">
+            @Model.UsedCount
+            @if (Model.Quantity.HasValue)
+            {
+                <span>/ @Model.Quantity.Value</span>
+            }
+            else
+            {
+                <span>/ ∞</span>
+            }
+        </dd>
+
+        <dt class="col-sm-3">Trạng thái:</dt>
+        <dd class="col-sm-9">
+            @if (Model.IsActive)
+            {
+                <span class="badge badge-success">Hoạt động</span>
+            }
+            else
+            {
+                <span class="badge badge-danger">Tạm ngưng</span>
+            }
+        </dd>
+
+        <dt class="col-sm-3">Ngày tạo:</dt>
+        <dd class="col-sm-9">@Model.CreatedAt.ToString("dd/MM/yyyy HH:mm")</dd>
+
+        @if (ViewBag.ReceivedCount != null)
+        {
+            <dt class="col-sm-3">Số người đã nhận:</dt>
+            <dd class="col-sm-9">@ViewBag.ReceivedCount</dd>
+        }
+
+        @if (ViewBag.UsedCount != null)
+        {
+            <dt class="col-sm-3">Số người đã sử dụng:</dt>
+            <dd class="col-sm-9">@ViewBag.UsedCount</dd>
+        }
+    </dl>
+
+    <div class="action-buttons">
+        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary">Sửa</a>
+        <a asp-action="SendToUser" asp-route-id="@Model.Id" class="btn btn-info">Gửi cho người dùng</a>
+        <a asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-danger">Xóa</a>
+        <a asp-action="Index" class="btn btn-secondary">Quay lại</a>
+    </div>
+</div>
+
+<style>
+    .details-container {
+        max-width: 800px;
+        margin: 0 auto;
+        padding: 2rem;
+        background: white;
+        border-radius: 10px;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+    }
+
+    .badge {
+        padding: 6px 12px;
+        border-radius: 15px;
+        font-size: 0.85rem;
+        font-weight: 600;
+    }
+
+    .badge-success {
+        background: #28a745;
+        color: white;
+    }
+
+    .badge-info {
+        background: #17a2b8;
+        color: white;
+    }
+
+    .badge-warning {
+        background: #ffc107;
+        color: #000;
+    }
+
+    .badge-danger {
+        background: #dc3545;
+        color: white;
+    }
+
+    .action-buttons {
+        margin-top: 2rem;
+    }
+
+    .btn {
+        padding: 10px 20px;
+        border-radius: 5px;
+        text-decoration: none;
+        margin-right: 10px;
+        border: none;
+    }
+
+    .btn-primary {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+    }
+
+    .btn-info {
+        background: #17a2b8;
+        color: white;
+    }
+
+    .btn-danger {
+        background: #dc3545;
+        color: white;
+    }
+
+    .btn-secondary {
+        background: #6c757d;
+        color: white;
+    }
+</style>
+
+

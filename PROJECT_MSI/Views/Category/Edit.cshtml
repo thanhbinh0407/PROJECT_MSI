@@ -1,0 +1,73 @@
+﻿@model PROJECT_MSI.Models.Category
+
+<!-- Form title -->
+<h2>Edit Category</h2>
+
+<!-- Container for form with vertical scrolling -->
+<div class="form-container">
+    <form asp-action="Edit" method="post" enctype="multipart/form-data">
+        <input type="hidden" asp-for="Id" />
+        <!-- Category name input field -->
+        <div class="form-group">
+            <label asp-for="Name" class="control-label"></label>
+            <input asp-for="Name" class="form-control" />
+            <span asp-validation-for="Name" class="text-danger"></span>
+        </div>
+
+        <!-- Image file selection field -->
+        <div class="form-group">
+            <label class="control-label">Select Category Image</label>
+            <input type="file" name="imageFile" class="form-control" accept=".jpg,.png" />
+            <span class="text-muted">Accepts .jpg, .png, maximum 2MB</span>
+            @if (!string.IsNullOrEmpty(Model.ImagePath))
+            {
+                <div class="mt-2">
+                    <span>Current Image:</span>
+                    <img src="@Model.ImagePath" alt="Current Image" style="max-width: 100px; height: auto;" />
+                </div>
+            }
+        </div>
+
+        <!-- Action buttons -->
+        <div class="form-group">
+            <input type="submit" value="Save" class="btn btn-primary" />
+            <a asp-action="Index" class="btn btn-secondary">Back</a>
+        </div>
+    </form>
+</div>
+
+<!-- Client-side validation script -->
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
+
+<!-- CSS to style the form -->
+<style>
+    .form-container {
+        max-height: 70vh; /* Maximum height */
+        overflow-y: auto; /* Enable vertical scrolling */
+        padding: 15px; /* Padding */
+        border: 1px solid #ddd; /* Light border */
+        border-radius: 5px; /* Rounded corners */
+        background-color: #f9f9f9; /* Background color */
+    }
+
+    .form-group {
+        margin-bottom: 15px; /* Spacing between fields */
+    }
+
+    .form-control {
+        width: 100%; /* Full width */
+        padding: 8px; /* Input padding */
+        border-radius: 4px; /* Rounded input corners */
+    }
+
+    .btn {
+        margin-right: 10px; /* Spacing between buttons */
+        padding: 8px 16px; /* Button size */
+    }
+
+    .text-muted {
+        font-size: 0.9em; /* Note text size */
+    }
+</style>

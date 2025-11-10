@@ -1,0 +1,288 @@
+@model PROJECT_MSI.Models.UserMembership
+
+@{
+    ViewData["Title"] = "Rank Của Tôi";
+    var allRanks = ViewBag.AllRanks as List<PROJECT_MSI.Models.MembershipRank> ?? new List<PROJECT_MSI.Models.MembershipRank>();
+    var nextRank = ViewBag.NextRank as PROJECT_MSI.Models.MembershipRank;
+    var pointsNeeded = ViewBag.PointsNeeded as int?;
+}
+
+<div class="membership-page">
+    <div class="membership-header">
+        <h1 class="page-title">
+            <i class="fas fa-medal me-3"></i>Rank Của Tôi
+        </h1>
+        <a asp-action="Index" class="btn-view-vouchers">
+            <i class="fas fa-ticket-alt me-2"></i>Xem Voucher
+        </a>
+    </div>
+
+    <div class="membership-container">
+        @if (Model != null && Model.MembershipRank != null)
+        {
+            <div class="current-rank-card">
+                <div class="rank-badge-large">
+                    <i class="fas fa-medal" style="color: @Model.MembershipRank.BadgeColor; font-size: 4rem;"></i>
+                </div>
+                <h2>Rank Hiện Tại: @Model.MembershipRank.Name</h2>
+                <div class="rank-stats">
+                    <div class="stat-item">
+                        <i class="fas fa-coins"></i>
+                        <div>
+                            <span class="stat-label">Điểm tích lũy</span>
+                            <span class="stat-value">@Model.Points.ToString("N0")</span>
+                        </div>
+                    </div>
+                    <div class="stat-item">
+                        <i class="fas fa-percent"></i>
+                        <div>
+                            <span class="stat-label">Giảm giá</span>
+                            <span class="stat-value">@Model.MembershipRank.DiscountPercentage%</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            @if (nextRank != null && pointsNeeded.HasValue)
+            {
+                <div class="next-rank-card">
+                    <h3><i class="fas fa-arrow-up me-2"></i>Rank Tiếp Theo: @nextRank.Name</h3>
+                    <div class="progress-section">
+                        <div class="progress-info">
+                            <span>Cần thêm <strong>@pointsNeeded.Value.ToString("N0")</strong> điểm để đạt rank @nextRank.Name</span>
+                            <span>Giảm giá: <strong>@nextRank.DiscountPercentage%</strong></span>
+                        </div>
+                        @{
+                            var currentRankPoints = Model.MembershipRank.RequiredPoints;
+                            var nextRankPoints = nextRank.RequiredPoints;
+                            var progress = (double)(Model.Points - currentRankPoints) / (nextRankPoints - currentRankPoints) * 100;
+                            if (progress > 100) progress = 100;
+                            if (progress < 0) progress = 0;
+                        }
+                        <div class="progress-bar-container">
+                            <div class="progress-bar" style="width: @progress%"></div>
+                        </div>
+                        <small>Tiến độ: @Math.Round(progress, 1)%</small>
+                    </div>
+                </div>
+            }
+        }
+        else
+        {
+            <div class="no-rank-card">
+                <i class="fas fa-user" style="font-size: 4rem; color: #ddd;"></i>
+                <h3>Bạn chưa có rank</h3>
+                <p>Hãy đặt hàng để tích điểm và nhận rank!</p>
+                @if (allRanks.Any())
+                {
+                    var firstRank = allRanks.First();
+                    <p>Cần <strong>@firstRank.RequiredPoints.ToString("N0")</strong> điểm để đạt rank <strong>@firstRank.Name</strong></p>
+                }
+            </div>
+        }
+
+        <div class="all-ranks-section">
+            <h3><i class="fas fa-list me-2"></i>Tất Cả Các Rank</h3>
+            <div class="ranks-list">
+                @foreach (var rank in allRanks.OrderBy(r => r.RequiredPoints))
+                {
+                    <div class="rank-item @(Model?.MembershipRankId == rank.Id ? "current" : "")">
+                        <div class="rank-icon">
+                            <i class="fas fa-medal" style="color: @rank.BadgeColor;"></i>
+                        </div>
+                        <div class="rank-details">
+                            <h4>@rank.Name</h4>
+                            <p>Điểm cần: @rank.RequiredPoints.ToString("N0")</p>
+                            <p>Giảm giá: @rank.DiscountPercentage%</p>
+                        </div>
+                        @if (Model?.MembershipRankId == rank.Id)
+                        {
+                            <span class="current-badge">Hiện tại</span>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .membership-page {
+        padding: 2rem 0;
+        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+        min-height: 100vh;
+    }
+
+    .membership-header {
+        max-width: 1200px;
+        margin: 0 auto 3rem;
+        padding: 0 1.5rem;
+        text-align: center;
+    }
+
+    .page-title {
+        font-size: 2.5rem;
+        font-weight: 700;
+        color: #2c3e50;
+        margin-bottom: 1rem;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+
+    .btn-view-vouchers {
+        display: inline-flex;
+        align-items: center;
+        padding: 12px 24px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        text-decoration: none;
+        border-radius: 25px;
+        font-weight: 600;
+        transition: all 0.3s ease;
+    }
+
+    .membership-container {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 0 1.5rem;
+    }
+
+    .current-rank-card, .next-rank-card, .no-rank-card {
+        background: white;
+        border-radius: 20px;
+        padding: 2rem;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        margin-bottom: 2rem;
+        text-align: center;
+    }
+
+    .rank-badge-large {
+        margin-bottom: 1rem;
+    }
+
+    .rank-stats {
+        display: flex;
+        justify-content: center;
+        gap: 3rem;
+        margin-top: 2rem;
+    }
+
+    .stat-item {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    .stat-item i {
+        font-size: 2rem;
+        color: #667eea;
+    }
+
+    .stat-label {
+        display: block;
+        color: #6c757d;
+        font-size: 0.9rem;
+    }
+
+    .stat-value {
+        display: block;
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: #2c3e50;
+    }
+
+    .progress-section {
+        margin-top: 1.5rem;
+    }
+
+    .progress-info {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 1rem;
+        font-size: 0.95rem;
+        color: #6c757d;
+    }
+
+    .progress-bar-container {
+        width: 100%;
+        height: 20px;
+        background: #e9ecef;
+        border-radius: 10px;
+        overflow: hidden;
+        margin-bottom: 0.5rem;
+    }
+
+    .progress-bar {
+        height: 100%;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        transition: width 0.3s ease;
+    }
+
+    .all-ranks-section h3 {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: #2c3e50;
+        margin-bottom: 1.5rem;
+    }
+
+    .ranks-list {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+        gap: 1.5rem;
+    }
+
+    .rank-item {
+        background: white;
+        border-radius: 15px;
+        padding: 1.5rem;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        position: relative;
+    }
+
+    .rank-item.current {
+        border: 2px solid #667eea;
+    }
+
+    .rank-icon {
+        font-size: 2rem;
+    }
+
+    .rank-details h4 {
+        margin: 0 0 0.5rem 0;
+        font-weight: 700;
+        color: #2c3e50;
+    }
+
+    .rank-details p {
+        margin: 0.3rem 0;
+        color: #6c757d;
+        font-size: 0.9rem;
+    }
+
+    .current-badge {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        background: #667eea;
+        color: white;
+        padding: 4px 8px;
+        border-radius: 10px;
+        font-size: 0.75rem;
+        font-weight: 600;
+    }
+
+    .no-rank-card {
+        padding: 4rem 2rem;
+    }
+
+    .no-rank-card h3 {
+        color: #6c757d;
+        margin: 1rem 0;
+    }
+</style>
+

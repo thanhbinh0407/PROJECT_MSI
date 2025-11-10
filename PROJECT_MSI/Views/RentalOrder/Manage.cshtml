@@ -1,28 +1,627 @@
 ﻿@model IEnumerable<PROJECT_MSI.Models.RentalOrder>
 
-<h2>Quản lý đơn thuê</h2>
+<div class="manage-orders-page">
+    <div class="manage-header">
+        <h1 class="page-title">
+            <i class="fas fa-cog me-3"></i>Quản lý đơn hàng
+        </h1>
+        <p class="page-subtitle">Quản lý và xử lý tất cả đơn hàng thuê đồ</p>
+    </div>
 
-<table class="table">
-    <tr>
-        <th>Người thuê</th>
-        <th>Sản phẩm</th>
-        <th>Thời gian</th>
-        <th>Tổng tiền</th>
-        <th>Trạng thái</th>
-        <th>Thao tác</th>
-    </tr>
-    @foreach (var order in Model)
+    <!-- Search Form -->
+    <form method="get" asp-action="Manage" class="search-form">
+        <div class="search-wrapper">
+            <i class="fas fa-search search-icon"></i>
+            <input name="keyword" 
+                   class="search-input" 
+                   placeholder="Tìm kiếm theo tên sản phẩm hoặc người dùng..." />
+            <button type="submit" class="btn-search">
+                <i class="fas fa-search me-2"></i>Tìm kiếm
+            </button>
+        </div>
+    </form>
+
+    @if (Model == null || !Model.Any())
     {
-        <tr>
-            <td>@order.User.UserName</td>
-            <td>@order.Product.Name</td>
-            <td>@order.RentalDate.ToShortDateString() - @order.ReturnDate.ToShortDateString()</td>
-            <td>@order.TotalPrice.ToString("N0") VNĐ</td>
-            <td>@order.Status</td>
-            <td>
-                <a asp-action="UpdateStatus" asp-route-id="@order.Id" asp-route-status="Đã duyệt">✅ Duyệt</a> |
-                <a asp-action="UpdateStatus" asp-route-id="@order.Id" asp-route-status="Đã hủy">❌ Hủy</a>
-            </td>
-        </tr>
+        <div class="empty-state">
+            <div class="empty-icon">
+                <i class="fas fa-inbox"></i>
+            </div>
+            <h3 class="empty-title">Chưa có đơn hàng nào</h3>
+            <p class="empty-text">Hiện tại chưa có đơn hàng nào trong hệ thống.</p>
+        </div>
     }
-</table>
+    else
+    {
+        <div class="orders-grid">
+                @foreach (var order in Model)
+                {
+                <div class="order-card">
+                    <div class="order-card-header">
+                        <div class="order-id-section">
+                            <i class="fas fa-hashtag order-id-icon"></i>
+                            <span class="order-id">Đơn #@order.Id</span>
+                        </div>
+                        <span class="status-badge status-@order.Status.ToLower().Replace(" ", "-")">
+                                @order.Status
+                            </span>
+                    </div>
+
+                    <div class="order-user-section">
+                        <div class="user-info">
+                            <div class="user-icon">
+                                <i class="fas fa-user"></i>
+                            </div>
+                            <div class="user-details">
+                                <div class="user-label">Người thuê</div>
+                                <div class="user-name">@order.User.UserName</div>
+                            </div>
+                        </div>
+                        @{
+                            var userProfilesDict = ViewBag.UserProfiles as Dictionary<string, PROJECT_MSI.Models.UserProfile>;
+                            var profile = userProfilesDict != null && userProfilesDict.ContainsKey(order.UserId) ? userProfilesDict[order.UserId] : null;
+                        }
+                        @if (profile != null)
+                        {
+                            <a asp-controller="UserProfile" asp-action="Details" asp-route-id="@profile.Id" class="btn-view-profile">
+                                <i class="fas fa-id-card me-2"></i>Xem thông tin xác thực
+                            </a>
+                        }
+                        else
+                        {
+                            <div class="no-profile-notice">
+                                <i class="fas fa-exclamation-triangle me-2"></i>Chưa có thông tin xác thực
+                            </div>
+                        }
+                    </div>
+
+                    <div class="order-product-section">
+                        <div class="product-info">
+                            <i class="fas fa-tshirt product-icon"></i>
+                            <div class="product-details">
+                                <div class="product-name">@order.Product.Name</div>
+                                @if (!string.IsNullOrEmpty(order.Product.ImagePath))
+                                {
+                                    <img src="@order.Product.ImagePath" alt="@order.Product.Name" class="product-image" />
+                                }
+                            </div>
+    </div>
+</div>
+
+                    <div class="order-details-grid">
+                        <div class="detail-item">
+                            <div class="detail-icon">
+                                <i class="fas fa-calendar-alt"></i>
+                            </div>
+                            <div class="detail-content">
+                                <div class="detail-label">Ngày thuê</div>
+                                <div class="detail-value">@order.RentalDate.ToString("dd/MM/yyyy")</div>
+                            </div>
+                        </div>
+                        <div class="detail-item">
+                            <div class="detail-icon">
+                                <i class="fas fa-calendar-check"></i>
+                            </div>
+                            <div class="detail-content">
+                                <div class="detail-label">Ngày trả</div>
+                                <div class="detail-value">@order.ReturnDate.ToString("dd/MM/yyyy")</div>
+                            </div>
+                        </div>
+                        <div class="detail-item full-width">
+                            <div class="detail-icon">
+                                <i class="fas fa-money-bill-wave"></i>
+                            </div>
+                            <div class="detail-content">
+                                <div class="detail-label">Tổng tiền</div>
+                                <div class="detail-value price">@order.TotalPrice.ToString("N0") VND</div>
+                            </div>
+                        </div>
+                        @if (!string.IsNullOrEmpty(order.Address))
+                        {
+                            <div class="detail-item full-width">
+                                <div class="detail-icon">
+                                    <i class="fas fa-map-marker-alt"></i>
+                                </div>
+                                <div class="detail-content">
+                                    <div class="detail-label">Địa chỉ</div>
+                                    <div class="detail-value">@order.Address</div>
+                                </div>
+                            </div>
+                        }
+                        @if (!string.IsNullOrEmpty(order.PhoneNumber))
+                        {
+                            <div class="detail-item">
+                                <div class="detail-icon">
+                                    <i class="fas fa-phone"></i>
+                                </div>
+                                <div class="detail-content">
+                                    <div class="detail-label">Số điện thoại</div>
+                                    <div class="detail-value">@order.PhoneNumber</div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+
+                    <div class="order-footer">
+                        <div class="action-buttons">
+                            @if (order.Status != "Approved" && order.Status != "Đã duyệt")
+                            {
+                            <a asp-action="UpdateStatus" asp-route-id="@order.Id" asp-route-status="Approved"
+                                   class="btn-action btn-approve" 
+                                   onclick="return confirm('Bạn có chắc muốn duyệt đơn hàng này?');">
+                                    <i class="fas fa-check me-2"></i>Duyệt
+                                </a>
+                            }
+                            @if (order.Status != "Canceled" && order.Status != "Đã hủy")
+                            {
+                            <a asp-action="UpdateStatus" asp-route-id="@order.Id" asp-route-status="Canceled"
+                                   class="btn-action btn-cancel" 
+                                   onclick="return confirm('Bạn có chắc muốn hủy đơn hàng này?');">
+                                    <i class="fas fa-times me-2"></i>Hủy
+                                </a>
+                            }
+                            @if (order.Status == "Approved" || order.Status == "Đã duyệt")
+                            {
+                                <div class="approved-badge">
+                                    <i class="fas fa-check-circle me-2"></i>Đã duyệt
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+    </div>
+    }
+</div>
+
+<style>
+    .manage-orders-page {
+        max-width: 1400px;
+        margin: 0 auto;
+        padding: 2rem 1.5rem;
+    }
+
+    .manage-header {
+        margin-bottom: 2.5rem;
+        text-align: center;
+    }
+
+    .page-title {
+        font-size: 2.5rem;
+        font-weight: 700;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        margin-bottom: 0.5rem;
+        font-family: 'Poppins', sans-serif;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .page-title i {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+
+    .page-subtitle {
+        font-size: 1.1rem;
+        color: #6c757d;
+    }
+
+    .search-form {
+        margin-bottom: 2rem;
+    }
+
+    .search-wrapper {
+        display: flex;
+        align-items: center;
+        max-width: 600px;
+        margin: 0 auto;
+        background: white;
+        border-radius: 25px;
+        padding: 0.5rem;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+    }
+
+    .search-icon {
+        color: #667eea;
+        padding: 0 1rem;
+        font-size: 1.1rem;
+    }
+
+    .search-input {
+        flex: 1;
+        border: none;
+        outline: none;
+        padding: 0.75rem;
+        font-size: 1rem;
+        color: #2c3e50;
+    }
+
+    .search-input::placeholder {
+        color: #adb5bd;
+    }
+
+    .btn-search {
+        padding: 10px 24px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border: none;
+        border-radius: 20px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+
+    .btn-search:hover {
+        background: linear-gradient(135deg, #5568d3 0%, #6a3d8f 100%);
+        transform: translateY(-1px);
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 4rem 2rem;
+        background: white;
+        border-radius: 20px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+    }
+
+    .empty-icon {
+        font-size: 5rem;
+        color: #667eea;
+        margin-bottom: 1.5rem;
+        opacity: 0.6;
+    }
+
+    .empty-title {
+        font-size: 1.8rem;
+        font-weight: 700;
+        color: #2c3e50;
+        margin-bottom: 0.5rem;
+    }
+
+    .empty-text {
+        color: #6c757d;
+        font-size: 1.1rem;
+    }
+
+    .orders-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+        gap: 2rem;
+    }
+
+    .order-card {
+        background: white;
+        border-radius: 20px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        overflow: hidden;
+        transition: all 0.3s ease;
+        animation: fadeInUp 0.5s ease-out;
+    }
+
+    @@keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .order-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 15px 40px rgba(102, 126, 234, 0.2);
+    }
+
+    .order-card-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        padding: 1.5rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .order-id-section {
+        display: flex;
+        align-items: center;
+        color: white;
+    }
+
+    .order-id-icon {
+        margin-right: 0.5rem;
+        font-size: 1.2rem;
+    }
+
+    .order-id {
+        font-size: 1.2rem;
+        font-weight: 700;
+    }
+
+    .status-badge {
+        padding: 6px 16px;
+        border-radius: 20px;
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: white;
+    }
+
+    .status-chờ-xác-nhận,
+    .status-pending {
+        background: linear-gradient(135deg, #ffc107 0%, #ff9800 100%);
+    }
+
+    .status-approved,
+    .status-đã-duyệt {
+        background: linear-gradient(135deg, #4caf50 0%, #45a049 100%);
+    }
+
+    .status-canceled,
+    .status-đã-hủy {
+        background: linear-gradient(135deg, #f44336 0%, #d32f2f 100%);
+    }
+
+    .order-user-section {
+        padding: 1.5rem;
+        border-bottom: 1px solid #e9ecef;
+        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+    }
+
+    .user-info {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        margin-bottom: 1rem;
+    }
+
+    .btn-view-profile {
+        display: inline-flex;
+        align-items: center;
+        padding: 8px 16px;
+        background: linear-gradient(135deg, #17a2b8 0%, #138496 100%);
+        color: white;
+        text-decoration: none;
+        border-radius: 20px;
+        font-weight: 600;
+        font-size: 0.9rem;
+        transition: all 0.3s ease;
+        width: 100%;
+        justify-content: center;
+    }
+
+    .btn-view-profile:hover {
+        background: linear-gradient(135deg, #138496 0%, #117a8b 100%);
+        transform: translateY(-2px);
+        color: white;
+        box-shadow: 0 4px 15px rgba(23, 162, 184, 0.4);
+    }
+
+    .no-profile-notice {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 8px 16px;
+        background: rgba(255, 193, 7, 0.2);
+        color: #856404;
+        border-radius: 20px;
+        font-weight: 600;
+        font-size: 0.9rem;
+        width: 100%;
+    }
+
+    .user-icon {
+        width: 45px;
+        height: 45px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 1.2rem;
+    }
+
+    .user-details {
+        flex: 1;
+    }
+
+    .user-label {
+        font-size: 0.85rem;
+        color: #6c757d;
+        margin-bottom: 0.3rem;
+    }
+
+    .user-name {
+        font-size: 1.1rem;
+        font-weight: 600;
+        color: #2c3e50;
+    }
+
+    .order-product-section {
+        padding: 1.5rem;
+        border-bottom: 1px solid #e9ecef;
+    }
+
+    .product-info {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    .product-icon {
+        font-size: 2rem;
+        color: #667eea;
+    }
+
+    .product-details {
+        flex: 1;
+    }
+
+    .product-name {
+        font-size: 1.2rem;
+        font-weight: 600;
+        color: #2c3e50;
+        margin-bottom: 0.5rem;
+    }
+
+    .product-image {
+        width: 60px;
+        height: 60px;
+        object-fit: cover;
+        border-radius: 10px;
+        border: 2px solid #e9ecef;
+    }
+
+    .order-details-grid {
+        padding: 1.5rem;
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 1rem;
+    }
+
+    .detail-item {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.75rem;
+        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+        border-radius: 12px;
+    }
+
+    .detail-item.full-width {
+        grid-column: 1 / -1;
+    }
+
+    .detail-icon {
+        width: 40px;
+        height: 40px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 1.1rem;
+        flex-shrink: 0;
+    }
+
+    .detail-content {
+        flex: 1;
+    }
+
+    .detail-label {
+        font-size: 0.85rem;
+        color: #6c757d;
+        margin-bottom: 0.3rem;
+    }
+
+    .detail-value {
+        font-size: 1rem;
+        font-weight: 600;
+        color: #2c3e50;
+    }
+
+    .detail-value.price {
+        font-size: 1.2rem;
+        color: #667eea;
+    }
+
+    .order-footer {
+        padding: 1.5rem;
+        background: #f8f9fa;
+        border-top: 1px solid #e9ecef;
+    }
+
+    .action-buttons {
+        display: flex;
+        gap: 1rem;
+        flex-wrap: wrap;
+    }
+
+    .btn-action {
+        display: inline-flex;
+        align-items: center;
+        padding: 10px 20px;
+        border-radius: 20px;
+        font-weight: 600;
+        text-decoration: none;
+        transition: all 0.3s ease;
+        border: none;
+        cursor: pointer;
+        flex: 1;
+        justify-content: center;
+        min-width: 120px;
+    }
+
+    .btn-approve {
+        background: linear-gradient(135deg, #4caf50 0%, #45a049 100%);
+        color: white;
+    }
+
+    .btn-approve:hover {
+        background: linear-gradient(135deg, #45a049 0%, #388e3c 100%);
+        transform: translateY(-2px);
+        color: white;
+    }
+
+    .btn-cancel {
+        background: linear-gradient(135deg, #f44336 0%, #d32f2f 100%);
+        color: white;
+    }
+
+    .btn-cancel:hover {
+        background: linear-gradient(135deg, #d32f2f 0%, #b71c1c 100%);
+        transform: translateY(-2px);
+        color: white;
+    }
+
+    .approved-badge {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0.75rem;
+        background: linear-gradient(135deg, #4caf50 0%, #45a049 100%);
+        color: white;
+        border-radius: 15px;
+        font-weight: 600;
+        flex: 1;
+    }
+
+    @@media (max-width: 768px) {
+        .orders-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .order-details-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .search-wrapper {
+            flex-direction: column;
+            padding: 1rem;
+        }
+
+        .search-input {
+            width: 100%;
+            margin-bottom: 0.5rem;
+        }
+
+        .btn-search {
+            width: 100%;
+        }
+
+        .action-buttons {
+            flex-direction: column;
+        }
+
+        .btn-action {
+            width: 100%;
+        }
+    }
+</style>
