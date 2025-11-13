@@ -1,0 +1,140 @@
+@model List<PROJECT_MSI.Models.ApplicationUser>
+
+@{
+    ViewData["Title"] = "Reset Rank Người Dùng";
+    var selectedUser = ViewBag.SelectedUser as PROJECT_MSI.Models.ApplicationUser;
+    var userMembership = ViewBag.UserMembership as PROJECT_MSI.Models.UserMembership;
+    var lowestRank = ViewBag.LowestRank as PROJECT_MSI.Models.MembershipRank;
+    var users = ViewBag.Users as List<PROJECT_MSI.Models.ApplicationUser> ?? new List<PROJECT_MSI.Models.ApplicationUser>();
+}
+
+<h2>Reset Rank Người Dùng</h2>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success">@TempData["SuccessMessage"]</div>
+}
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger">@TempData["ErrorMessage"]</div>
+}
+
+<div class="reset-container">
+    <div class="row">
+        <div class="col-md-6">
+            <h4>Chọn người dùng</h4>
+            <form method="get" asp-action="ResetUserRank">
+                <div class="form-group">
+                    <select name="userId" class="form-control" onchange="this.form.submit()">
+                        <option value="">-- Chọn người dùng --</option>
+                        @foreach (var user in users)
+                        {
+                            <option value="@user.Id" selected="@(selectedUser?.Id == user.Id)">
+                                @(user.FullName ?? user.UserName) - @user.Email
+                            </option>
+                        }
+                    </select>
+                </div>
+            </form>
+        </div>
+
+        @if (selectedUser != null)
+        {
+            <div class="col-md-6">
+                <h4>Thông tin hiện tại</h4>
+                <div class="user-info">
+                    <p><strong>Người dùng:</strong> @(selectedUser.FullName ?? selectedUser.UserName)</p>
+                    <p><strong>Email:</strong> @selectedUser.Email</p>
+                    
+                    @if (userMembership != null)
+                    {
+                        <p><strong>Rank hiện tại:</strong> @userMembership.MembershipRank?.Name</p>
+                        <p><strong>Điểm tích lũy:</strong> @userMembership.Points.ToString("N0")</p>
+                    }
+                    else
+                    {
+                        <p><strong>Rank hiện tại:</strong> Chưa có rank</p>
+                        <p><strong>Điểm tích lũy:</strong> 0</p>
+                    }
+
+                    @if (lowestRank != null)
+                    {
+                        <div class="alert alert-info">
+                            <strong>Sau khi reset:</strong> Rank @lowestRank.Name, Điểm: 0
+                        </div>
+                    }
+
+                    <form asp-action="ResetUserRank" method="post">
+                        <input type="hidden" name="userId" value="@selectedUser.Id" />
+                        <button type="submit" class="btn btn-danger">Reset Rank</button>
+                    </form>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+<style>
+    .reset-container {
+        max-width: 1000px;
+        margin: 0 auto;
+        padding: 2rem;
+        background: white;
+        border-radius: 10px;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+    }
+
+    .user-info {
+        background: #f8f9fa;
+        padding: 1.5rem;
+        border-radius: 10px;
+        margin-top: 1rem;
+    }
+
+    .form-control {
+        width: 100%;
+        padding: 10px;
+        border: 1px solid #ddd;
+        border-radius: 5px;
+    }
+
+    .btn {
+        padding: 10px 20px;
+        border-radius: 5px;
+        text-decoration: none;
+        margin-right: 10px;
+        border: none;
+        margin-top: 1rem;
+    }
+
+    .btn-danger {
+        background: #dc3545;
+        color: white;
+    }
+
+    .alert {
+        padding: 1rem;
+        border-radius: 5px;
+        margin: 1rem 0;
+    }
+
+    .alert-success {
+        background: #d4edda;
+        color: #155724;
+        border: 1px solid #c3e6cb;
+    }
+
+    .alert-danger {
+        background: #f8d7da;
+        color: #721c24;
+        border: 1px solid #f5c6cb;
+    }
+
+    .alert-info {
+        background: #d1ecf1;
+        color: #0c5460;
+        border: 1px solid #bee5eb;
+    }
+</style>
+
+

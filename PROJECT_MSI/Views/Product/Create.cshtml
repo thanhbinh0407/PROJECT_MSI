@@ -1,40 +1,439 @@
 ﻿@model PROJECT_MSI.Models.Product
 
-<h2>Thêm sản phẩm mới</h2>
-<form asp-action="Create" method="post">
-    <div class="form-group">
-        <label class="control-label">Tên sản phẩm</label>
-        <input name="Name" class="form-control" />
+@{
+    ViewData["Title"] = "Thêm sản phẩm mới";
+}
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
+<div class="form-page">
+    <div class="form-container">
+        <div class="form-header">
+            <h1 class="form-title">
+                <i class="fas fa-plus-circle me-3"></i>Thêm sản phẩm mới
+            </h1>
+            <p class="form-subtitle">Điền thông tin để tạo sản phẩm mới</p>
+        </div>
+
+        <form asp-action="Create" method="post" enctype="multipart/form-data" class="modern-form">
+            @Html.AntiForgeryToken()
+            
+            <div asp-validation-summary="ModelOnly" class="text-danger alert alert-danger" role="alert"></div>
+            
+            <div class="form-grid">
+                <div class="form-group">
+                    <label asp-for="Name" class="form-label">
+                        <i class="fas fa-tag me-2"></i>Tên sản phẩm <span class="required">*</span>
+                    </label>
+                    <input asp-for="Name" class="form-control modern-input" placeholder="Nhập tên sản phẩm..." />
+                    <span asp-validation-for="Name" class="text-danger"></span>
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="PricePerDay" class="form-label">
+                        <i class="fas fa-money-bill-wave me-2"></i>Giá thuê/ngày (VNĐ) <span class="required">*</span>
+                    </label>
+                    <input asp-for="PricePerDay" class="form-control modern-input" type="number" step="0.01" min="0" placeholder="0" />
+                    <span asp-validation-for="PricePerDay" class="text-danger"></span>
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="QuantityAvailable" class="form-label">
+                        <i class="fas fa-box me-2"></i>Số lượng có sẵn <span class="required">*</span>
+                    </label>
+                    <input asp-for="QuantityAvailable" class="form-control modern-input" type="number" min="0" placeholder="0" />
+                    <span asp-validation-for="QuantityAvailable" class="text-danger"></span>
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="CategoryId" class="form-label">
+                        <i class="fas fa-folder me-2"></i>Danh mục <span class="required">*</span>
+                    </label>
+                    <select asp-for="CategoryId" class="form-control modern-input" asp-items="@(new SelectList(ViewBag.Categories ?? new List<Category>(), "Id", "Name"))">
+                        <option value="">-- Chọn danh mục --</option>
+                    </select>
+                    <span asp-validation-for="CategoryId" class="text-danger"></span>
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="Status" class="form-label">
+                        <i class="fas fa-info-circle me-2"></i>Trạng thái <span class="required">*</span>
+                    </label>
+                    <select asp-for="Status" class="form-control modern-input">
+                        <option value="Còn hàng">Còn hàng</option>
+                        <option value="Hết hàng">Hết hàng</option>
+                    </select>
+                    <span asp-validation-for="Status" class="text-danger"></span>
+                </div>
+
+                <div class="form-group full-width">
+                    <label asp-for="Description" class="form-label">
+                        <i class="fas fa-align-left me-2"></i>Mô tả sản phẩm
+                    </label>
+                    <textarea asp-for="Description" class="form-control modern-input" rows="5" placeholder="Nhập mô tả chi tiết về sản phẩm..."></textarea>
+                    <span asp-validation-for="Description" class="text-danger"></span>
+                </div>
+
+                <div class="form-group full-width">
+                    <label class="form-label">
+                        <i class="fas fa-image me-2"></i>Ảnh đại diện sản phẩm <span class="required">*</span>
+                    </label>
+                    <div class="file-upload-wrapper">
+                        <input type="file" name="primaryImageFile" id="primaryImageFile" class="file-input" accept=".jpg,.png,.jpeg" required />
+                        <label for="primaryImageFile" class="file-upload-label">
+                            <i class="fas fa-cloud-upload-alt me-2"></i>
+                            <span class="file-text">Chọn ảnh đại diện hoặc kéo thả vào đây</span>
+                        </label>
+                        <div class="file-preview" id="primaryPreview" style="display: none;">
+                            <img id="previewPrimaryImage" src="" alt="Preview" />
+                            <button type="button" class="remove-preview" onclick="removePrimaryPreview()">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                    </div>
+                    @if (ViewData.ModelState["primaryImageFile"]?.Errors?.Count > 0)
+                    {
+                        <span class="text-danger">@ViewData.ModelState["primaryImageFile"].Errors[0].ErrorMessage</span>
+                    }
+                    <small class="form-text">Chấp nhận file .jpg, .png, .jpeg, tối đa 100MB</small>
+                </div>
+
+                <div class="form-group full-width">
+                    <label class="form-label">
+                        <i class="fas fa-images me-2"></i>Ảnh bổ sung (tùy chọn)
+                    </label>
+                    <div class="file-upload-wrapper">
+                        <input type="file" name="additionalImageFiles" id="additionalImageFiles" class="file-input" accept=".jpg,.png,.jpeg" multiple />
+                        <label for="additionalImageFiles" class="file-upload-label">
+                            <i class="fas fa-cloud-upload-alt me-2"></i>
+                            <span class="file-text">Chọn nhiều ảnh hoặc kéo thả vào đây</span>
+                        </label>
+                        <div class="file-preview-grid" id="additionalPreviews"></div>
+                    </div>
+                    <small class="form-text">Có thể chọn nhiều file .jpg, .png, mỗi file tối đa 100MB</small>
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary-modern">
+                    <i class="fas fa-save me-2"></i>Lưu sản phẩm
+                </button>
+                <a asp-action="Index" class="btn btn-secondary-modern">
+                    <i class="fas fa-times me-2"></i>Hủy
+                </a>
+            </div>
+        </form>
     </div>
-    <div class="form-group">
-        <label class="control-label">Giá thuê/ngày</label>
-        <input name="PricePerDay" class="form-control" type="number" step="0.01" required />
-    </div>
-    <div class="form-group">
-        <label class="control-label">Mô tả sản phẩm</label>
-        <input name="Description" class="form-control" />
-    </div>
-    <div class="form-group">
-        <label class="control-label">Số lượng sẵn có</label>
-        <input name="QuantityAvailable" class="form-control" type="number" min="0" required />
-    </div>
-    <div class="form-group">
-        <label class="control-label">Trạng thái</label>
-        <input name="Status" class="form-control" />
-    </div>
-    <div class="form-group">
-        <label class="control-label">Đường dẫn ảnh</label>
-        <input name="ImageUrl" class="form-control" type="url" />
-    </div>
-    <div class="form-group">
-        <label class="control-label">Danh mục</label>
-        <select name="CategoryId" class="form-control" required>
-            <option value="">Chọn danh mục</option>
-            @foreach (var category in ViewBag.Categories)
-            {
-                <option value="@category.Id">@category.Name</option>
+</div>
+
+<style>
+    .form-page {
+        min-height: 100vh;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        padding: 2rem 0;
+    }
+
+    .form-container {
+        max-width: 900px;
+        margin: 0 auto;
+        padding: 0 1.5rem;
+    }
+
+    .form-header {
+        text-align: center;
+        margin-bottom: 2.5rem;
+        color: white;
+    }
+
+    .form-title {
+        font-size: 2.5rem;
+        font-weight: 700;
+        margin-bottom: 0.5rem;
+        font-family: 'Poppins', sans-serif;
+    }
+
+    .form-subtitle {
+        font-size: 1.1rem;
+        opacity: 0.9;
+    }
+
+    .modern-form {
+        background: white;
+        border-radius: 20px;
+        padding: 2.5rem;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+    }
+
+    .form-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 1.5rem;
+        margin-bottom: 2rem;
+    }
+
+    .form-group {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .form-group.full-width {
+        grid-column: 1 / -1;
+    }
+
+    .form-label {
+        font-weight: 600;
+        color: #2c3e50;
+        margin-bottom: 0.5rem;
+        font-size: 0.95rem;
+        display: flex;
+        align-items: center;
+    }
+
+    .required {
+        color: #ef4444;
+        margin-left: 0.25rem;
+    }
+
+    .modern-input {
+        padding: 0.75rem 1rem;
+        border: 2px solid #e5e7eb;
+        border-radius: 10px;
+        font-size: 1rem;
+        transition: all 0.3s ease;
+        background: #f9fafb;
+    }
+
+    .modern-input:focus {
+        outline: none;
+        border-color: #667eea;
+        background: white;
+        box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+    }
+
+    .file-upload-wrapper {
+        position: relative;
+    }
+
+    .file-input {
+        position: absolute;
+        opacity: 0;
+        width: 0;
+        height: 0;
+    }
+
+    .file-upload-label {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 2rem;
+        border: 2px dashed #cbd5e1;
+        border-radius: 10px;
+        background: #f9fafb;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+
+    .file-upload-label:hover {
+        border-color: #667eea;
+        background: #f0f4ff;
+    }
+
+    .file-text {
+        color: #64748b;
+        font-weight: 500;
+    }
+
+    .file-preview {
+        margin-top: 1rem;
+        position: relative;
+        display: inline-block;
+    }
+
+    .file-preview img {
+        max-width: 200px;
+        max-height: 200px;
+        border-radius: 10px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    }
+
+    .file-preview-grid {
+        margin-top: 1rem;
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+        gap: 1rem;
+    }
+
+    .preview-item {
+        position: relative;
+        display: inline-block;
+    }
+
+    .preview-item img {
+        width: 100%;
+        height: 120px;
+        object-fit: cover;
+        border-radius: 10px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    }
+
+    .remove-preview {
+        position: absolute;
+        top: -10px;
+        right: -10px;
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        background: #ef4444;
+        color: white;
+        border: none;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+    }
+
+    .form-actions {
+        display: flex;
+        gap: 1rem;
+        justify-content: flex-end;
+        margin-top: 2rem;
+        padding-top: 2rem;
+        border-top: 2px solid #e5e7eb;
+    }
+
+    .btn {
+        padding: 0.875rem 2rem;
+        border-radius: 10px;
+        font-weight: 600;
+        font-size: 1rem;
+        border: none;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        display: inline-flex;
+        align-items: center;
+        text-decoration: none;
+    }
+
+    .btn-primary-modern {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+    }
+
+    .btn-primary-modern:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(102, 126, 234, 0.5);
+    }
+
+    .btn-secondary-modern {
+        background: white;
+        color: #64748b;
+        border: 2px solid #e5e7eb;
+    }
+
+    .btn-secondary-modern:hover {
+        background: #f9fafb;
+        border-color: #cbd5e1;
+    }
+
+    .form-text {
+        color: #64748b;
+        font-size: 0.85rem;
+        margin-top: 0.5rem;
+    }
+
+    @@media (max-width: 768px) {
+        .form-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .form-actions {
+            flex-direction: column;
+        }
+
+        .btn {
+            width: 100%;
+            justify-content: center;
+        }
+    }
+</style>
+
+<script>
+    // Preview ảnh đại diện
+    document.getElementById('primaryImageFile').addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                document.getElementById('previewPrimaryImage').src = e.target.result;
+                document.getElementById('primaryPreview').style.display = 'block';
+            };
+            reader.readAsDataURL(file);
+        }
+    });
+
+    function removePrimaryPreview() {
+        document.getElementById('primaryImageFile').value = '';
+        document.getElementById('primaryPreview').style.display = 'none';
+    }
+
+    // Preview ảnh bổ sung
+    let selectedFiles = []; // Lưu danh sách file đã chọn
+    
+    document.getElementById('additionalImageFiles').addEventListener('change', function(e) {
+        const files = Array.from(e.target.files);
+        const previewContainer = document.getElementById('additionalPreviews');
+        
+        // Thêm các file mới vào danh sách
+        files.forEach(file => {
+            if (!selectedFiles.find(f => f.name === file.name && f.size === file.size)) {
+                selectedFiles.push(file);
             }
-        </select>
-    </div>
-    <input type="submit" value="Thêm" class="btn btn-primary" />
-</form>
+        });
+        
+        // Cập nhật preview
+        updateAdditionalPreviews();
+    });
+
+    function updateAdditionalPreviews() {
+        const previewContainer = document.getElementById('additionalPreviews');
+        previewContainer.innerHTML = '';
+
+        selectedFiles.forEach((file, index) => {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const previewItem = document.createElement('div');
+                previewItem.className = 'preview-item';
+                previewItem.setAttribute('data-index', index);
+                previewItem.innerHTML = `
+                    <img src="${e.target.result}" alt="Preview ${index + 1}" />
+                    <button type="button" class="remove-preview" onclick="removeAdditionalPreview(${index})">
+                        <i class="fas fa-times"></i>
+                    </button>
+                `;
+                previewContainer.appendChild(previewItem);
+            };
+            reader.readAsDataURL(file);
+        });
+        
+        // Cập nhật input files
+        updateInputFiles();
+    }
+
+    function updateInputFiles() {
+        const input = document.getElementById('additionalImageFiles');
+        const dt = new DataTransfer();
+        selectedFiles.forEach(file => dt.items.add(file));
+        input.files = dt.files;
+    }
+
+    function removeAdditionalPreview(index) {
+        selectedFiles.splice(index, 1);
+        updateAdditionalPreviews();
+    }
+</script>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

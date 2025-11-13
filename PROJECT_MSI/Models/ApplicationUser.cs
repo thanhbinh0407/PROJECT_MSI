@@ -12,5 +12,17 @@ namespace PROJECT_MSI.Models
 
         // Thêm trường CreatedAt để lưu thời gian tạo người dùng
         public DateTime CreatedAt { get; set; } = DateTime.Now;
+
+        // Thông tin khóa tài khoản
+        public bool IsAccountLocked { get; set; } = false;
+        public string? LockReason { get; set; }
+        public DateTime? LockedAt { get; set; }
+        public string? LockedByAdminId { get; set; }
+        public string? UserFeedback { get; set; }
+        public DateTime? FeedbackSubmittedAt { get; set; }
+        public bool FeedbackReviewed { get; set; } = false;
+
+        // Tài khoản doanh nghiệp
+        public bool IsBusinessAccount { get; set; } = false;
     }
 }

@@ -1,0 +1,94 @@
+@model PROJECT_MSI.Models.MembershipRank
+
+@{
+    ViewData["Title"] = "Chi tiết Rank";
+}
+
+<h2>Chi tiết Rank: @Model.Name</h2>
+
+<div class="details-container">
+    <dl class="row">
+        <dt class="col-sm-3">Tên Rank:</dt>
+        <dd class="col-sm-9">@Model.Name</dd>
+
+        <dt class="col-sm-3">Điểm cần thiết:</dt>
+        <dd class="col-sm-9">@Model.RequiredPoints.ToString("N0")</dd>
+
+        <dt class="col-sm-3">Phần trăm giảm giá:</dt>
+        <dd class="col-sm-9">@Model.DiscountPercentage%</dd>
+
+        <dt class="col-sm-3">Màu huy hiệu:</dt>
+        <dd class="col-sm-9">
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <div style="width: 30px; height: 30px; background-color: @Model.BadgeColor; border-radius: 50%; border: 2px solid #ddd;"></div>
+                <span>@Model.BadgeColor</span>
+            </div>
+        </dd>
+
+        @if (!string.IsNullOrEmpty(Model.Description))
+        {
+            <dt class="col-sm-3">Mô tả:</dt>
+            <dd class="col-sm-9">@Model.Description</dd>
+        }
+
+        <dt class="col-sm-3">Ngày tạo:</dt>
+        <dd class="col-sm-9">@Model.CreatedAt.ToString("dd/MM/yyyy HH:mm")</dd>
+
+        @if (Model.UpdatedAt.HasValue)
+        {
+            <dt class="col-sm-3">Ngày cập nhật:</dt>
+            <dd class="col-sm-9">@Model.UpdatedAt.Value.ToString("dd/MM/yyyy HH:mm")</dd>
+        }
+
+        @if (ViewBag.UserCount != null)
+        {
+            <dt class="col-sm-3">Số người dùng:</dt>
+            <dd class="col-sm-9">@ViewBag.UserCount</dd>
+        }
+    </dl>
+
+    <div class="action-buttons">
+        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary">Sửa</a>
+        <a asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-danger">Xóa</a>
+        <a asp-action="Index" class="btn btn-secondary">Quay lại</a>
+    </div>
+</div>
+
+<style>
+    .details-container {
+        max-width: 800px;
+        margin: 0 auto;
+        padding: 2rem;
+        background: white;
+        border-radius: 10px;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+    }
+
+    .action-buttons {
+        margin-top: 2rem;
+    }
+
+    .btn {
+        padding: 10px 20px;
+        border-radius: 5px;
+        text-decoration: none;
+        margin-right: 10px;
+    }
+
+    .btn-primary {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border: none;
+    }
+
+    .btn-danger {
+        background: #dc3545;
+        color: white;
+    }
+
+    .btn-secondary {
+        background: #6c757d;
+        color: white;
+    }
+</style>
+

@@ -1,0 +1,183 @@
+@{
+    ViewData["Title"] = "Quản lý Chat";
+    var users = ViewBag.Users as List<PROJECT_MSI.Models.ApplicationUser> ?? new List<PROJECT_MSI.Models.ApplicationUser>();
+}
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
+<div class="admin-chat-container">
+    <div class="admin-chat-header">
+        <h1>
+            <i class="fas fa-comments me-3"></i>Quản lý Chat
+        </h1>
+        <p>Danh sách người dùng đã chat với bạn</p>
+    </div>
+
+    <div class="users-list">
+        @{
+            var unreadCounts = ViewBag.UnreadCounts as Dictionary<string, int> ?? new Dictionary<string, int>();
+        }
+        @if (users.Any())
+        {
+            @foreach (var user in users)
+            {
+                var unreadCount = unreadCounts.ContainsKey(user.Id) ? unreadCounts[user.Id] : 0;
+                <a asp-action="AdminChat" asp-route-userId="@user.Id" class="user-item">
+                    <div class="user-avatar">
+                        <i class="fas fa-user"></i>
+                        @if (unreadCount > 0)
+                        {
+                            <span class="unread-badge">@unreadCount</span>
+                        }
+                    </div>
+                    <div class="user-info">
+                        <div class="user-name">@user.UserName</div>
+                        <div class="user-email">@user.Email</div>
+                    </div>
+                    <div class="user-arrow">
+                        <i class="fas fa-chevron-right"></i>
+                    </div>
+                </a>
+            }
+        }
+        else
+        {
+            <div class="empty-state">
+                <i class="fas fa-inbox"></i>
+                <p>Chưa có người dùng nào chat với bạn</p>
+            </div>
+        }
+    </div>
+</div>
+
+<style>
+    .admin-chat-container {
+        max-width: 1000px;
+        margin: 2rem auto;
+        padding: 0 1.5rem;
+    }
+
+    .admin-chat-header {
+        text-align: center;
+        margin-bottom: 2rem;
+    }
+
+    .admin-chat-header h1 {
+        font-size: 2.5rem;
+        font-weight: 700;
+        color: #2c3e50;
+        margin-bottom: 0.5rem;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+
+    .admin-chat-header p {
+        color: #6c757d;
+        font-size: 1.1rem;
+    }
+
+    .users-list {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+    }
+
+    .user-item {
+        display: flex;
+        align-items: center;
+        gap: 1.5rem;
+        padding: 1.5rem;
+        background: white;
+        border-radius: 15px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        text-decoration: none;
+        color: inherit;
+        transition: all 0.3s ease;
+    }
+
+    .user-item:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+    }
+
+    .user-avatar {
+        width: 60px;
+        height: 60px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 1.5rem;
+        flex-shrink: 0;
+        position: relative;
+    }
+
+    .unread-badge {
+        position: absolute;
+        top: -5px;
+        right: -5px;
+        background: #ef4444;
+        color: white;
+        border-radius: 50%;
+        width: 24px;
+        height: 24px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.75rem;
+        font-weight: 600;
+        border: 2px solid white;
+    }
+
+    .user-info {
+        flex: 1;
+    }
+
+    .user-name {
+        font-weight: 600;
+        font-size: 1.1rem;
+        color: #2c3e50;
+        margin-bottom: 0.25rem;
+    }
+
+    .user-email {
+        font-size: 0.9rem;
+        color: #6c757d;
+    }
+
+    .user-arrow {
+        color: #9ca3af;
+        font-size: 1.2rem;
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 4rem 2rem;
+        color: #9ca3af;
+    }
+
+    .empty-state i {
+        font-size: 4rem;
+        margin-bottom: 1rem;
+        opacity: 0.5;
+    }
+
+    .empty-state p {
+        font-size: 1.1rem;
+    }
+
+    @@media (max-width: 768px) {
+        .admin-chat-header h1 {
+            font-size: 2rem;
+        }
+
+        .user-item {
+            padding: 1rem;
+        }
+    }
+</style>
+

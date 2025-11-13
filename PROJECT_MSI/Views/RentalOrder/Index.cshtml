@@ -1,28 +1,1303 @@
 ﻿@model List<PROJECT_MSI.Models.RentalOrder>
 
-<h2>Đơn thuê của bạn</h2>
-<a asp-action="Create" asp-controller="RentalOrder">Tạo mới</a>
+<div class="rental-orders-page">
+    <div class="orders-header">
+        <h1 class="page-title">
+            <i class="fas fa-shopping-bag me-3"></i>Đơn hàng của tôi
+        </h1>
+        <p class="page-subtitle">Xem và quản lý các đơn hàng thuê đồ của bạn</p>
+        <a asp-action="Create" asp-controller="RentalOrder" class="btn-create-order">
+            <i class="fas fa-plus-circle me-2"></i>Tạo đơn hàng mới
+        </a>
+    </div>
 
-<table class="table">
-    <tr>
-        <th>Sản phẩm</th>
-        <th>Ngày thuê</th>
-        <th>Ngày trả</th>
-        <th>Tổng giá</th>
-        <th>Trạng thái</th>
-    </tr>
-    @foreach (var order in Model)
+    <!-- Search Form -->
+    <form method="get" asp-action="Index" class="search-form">
+        <div class="search-wrapper">
+            <i class="fas fa-search search-icon"></i>
+            <input name="keyword" 
+                   class="search-input" 
+                   placeholder="Tìm kiếm theo tên sản phẩm..." />
+            <button type="submit" class="btn-search">
+                <i class="fas fa-search me-2"></i>Tìm kiếm
+            </button>
+        </div>
+    </form>
+
+    @if (Model == null || !Model.Any())
     {
-        <tr>
-            <td>@(order.Product?.Name ?? "N/A")</td>
-            <td>@order.RentalDate.ToShortDateString()</td>
-            <td>@order.ReturnDate.ToShortDateString()</td>
-            <td>@order.TotalPrice.ToString("N0") VNĐ</td>
-            <td>@order.Status</td>
-        </tr>
+        <div class="empty-state">
+            <div class="empty-icon">
+                <i class="fas fa-box-open"></i>
+            </div>
+            <h3 class="empty-title">Chưa có đơn hàng nào</h3>
+            <p class="empty-text">Bạn chưa có đơn hàng thuê đồ nào. Hãy tạo đơn hàng mới để bắt đầu!</p>
+            <a asp-action="Create" asp-controller="RentalOrder" class="btn-create-empty">
+                <i class="fas fa-plus-circle me-2"></i>Tạo đơn hàng mới
+            </a>
+        </div>
     }
-</table>
+    else
+    {
+        var groupedOrders = ViewBag.GroupedOrders as List<PROJECT_MSI.Controllers.GroupedOrderViewModel>;
+        
+        <div class="orders-grid">
+            @if (groupedOrders != null && groupedOrders.Any())
+            {
+                @foreach (var group in groupedOrders)
+                {
+                    var groupOrdersList = group.Orders;
+                    var isCartOrder = group.IsCartOrder;
+                    var groupId = group.GroupId;
+                    
+                    @if (isCartOrder && groupOrdersList != null)
+                    {
+                        // Hiển thị các đơn hàng từ giỏ hàng với nhiều ảnh và nút show chi tiết
+                        var totalGroupPrice = groupOrdersList.Sum(o => o.TotalPrice);
+                        var firstOrder = groupOrdersList.First();
+                        
+                        <div class="order-card">
+                            <div class="order-card-header">
+                                <div class="order-id-section">
+                                    <i class="fas fa-shopping-cart order-id-icon"></i>
+                                    <span class="order-id">Đơn giỏ hàng (#@string.Join(", #", groupOrdersList.Select(o => o.Id)))</span>
+                                </div>
+                                <span class="status-badge status-@firstOrder.Status.ToLower().Replace(" ", "-")">
+                                    @firstOrder.Status
+                                </span>
+                            </div>
 
-@section Scripts {
-    <partial name="_ValidationScriptsPartial" />
-}
+                            <div class="order-product-section">
+                                <div class="product-info">
+                                    <i class="fas fa-shopping-bag product-icon"></i>
+                                    <div class="product-details">
+                                        <div class="product-name">@groupOrdersList.Count sản phẩm trong đơn giỏ hàng</div>
+                                        <div class="product-images-grid" id="imagesGrid_@groupId">
+                                            @{
+                                                var productImages = groupOrdersList
+                                                    .Where(o => o.Product != null && !string.IsNullOrEmpty(o.Product.ImagePath))
+                                                    .Select(o => new { ImagePath = o.Product.ImagePath, ProductName = o.Product.Name })
+                                                    .Take(4)
+                                                    .ToList();
+                                            }
+                                            @foreach (var img in productImages)
+                                            {
+                                                <img src="@img.ImagePath" alt="@img.ProductName" class="product-image-small" />
+                                            }
+                                            @if (groupOrdersList.Count > 4)
+                                            {
+                                                <div class="more-images-count">+@(groupOrdersList.Count - 4)</div>
+                                            }
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Chi tiết đơn hàng (ẩn mặc định) -->
+                            <div class="order-details-expandable" id="details_@groupId" style="display: none;">
+                                <div class="expanded-products-list">
+                                    <h4 class="expanded-title">
+                                        <i class="fas fa-list me-2"></i>Danh sách sản phẩm trong đơn
+                                    </h4>
+                                    <div class="products-list-grid">
+                                        @foreach (var order in groupOrdersList)
+                                        {
+                                            <div class="expanded-product-item">
+                                                @if (!string.IsNullOrEmpty(order.Product?.ImagePath))
+                                                {
+                                                    <img src="@order.Product.ImagePath" alt="@order.Product.Name" class="expanded-product-image" />
+                                                }
+                                                <div class="expanded-product-info">
+                                                    <div class="expanded-product-name">@order.Product?.Name</div>
+                                                    <div class="expanded-product-price">@order.TotalPrice.ToString("N0") VNĐ</div>
+                                                    <div class="expanded-product-dates">
+                                                        <i class="fas fa-calendar-alt me-1"></i>@order.RentalDate.ToString("dd/MM/yyyy") - 
+                                                        <i class="fas fa-calendar-check me-1"></i>@order.ReturnDate.ToString("dd/MM/yyyy")
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="order-details-grid">
+                                <div class="detail-item">
+                                    <div class="detail-icon">
+                                        <i class="fas fa-calendar-alt"></i>
+                                    </div>
+                                    <div class="detail-content">
+                                        <div class="detail-label">Ngày thuê</div>
+                                        <div class="detail-value">@firstOrder.RentalDate.ToString("dd/MM/yyyy")</div>
+                                    </div>
+                                </div>
+                                <div class="detail-item">
+                                    <div class="detail-icon">
+                                        <i class="fas fa-calendar-check"></i>
+                                    </div>
+                                    <div class="detail-content">
+                                        <div class="detail-label">Ngày trả</div>
+                                        <div class="detail-value">@firstOrder.ReturnDate.ToString("dd/MM/yyyy")</div>
+                                    </div>
+                                </div>
+                                <div class="detail-item full-width">
+                                    <div class="detail-icon">
+                                        <i class="fas fa-money-bill-wave"></i>
+                                    </div>
+                                    <div class="detail-content">
+                                        <div class="detail-label">Tổng tiền</div>
+                                        <div class="detail-value price">@totalGroupPrice.ToString("N0") VNĐ</div>
+                                    </div>
+                                </div>
+                                @if (!string.IsNullOrEmpty(firstOrder.Address))
+                                {
+                                    <div class="detail-item full-width">
+                                        <div class="detail-icon">
+                                            <i class="fas fa-map-marker-alt"></i>
+                                        </div>
+                                        <div class="detail-content">
+                                            <div class="detail-label">Địa chỉ</div>
+                                            <div class="detail-value">@firstOrder.Address</div>
+                                        </div>
+                                    </div>
+                                }
+                                @if (!string.IsNullOrEmpty(firstOrder.PhoneNumber))
+                                {
+                                    <div class="detail-item">
+                                        <div class="detail-icon">
+                                            <i class="fas fa-phone"></i>
+                                        </div>
+                                        <div class="detail-content">
+                                            <div class="detail-label">Số điện thoại</div>
+                                            <div class="detail-value">@firstOrder.PhoneNumber</div>
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+
+                            <div class="order-footer">
+                                <div class="action-buttons">
+                                    <button type="button" class="btn-action btn-details-toggle" onclick="toggleDetails('@groupId')">
+                                        <i class="fas fa-info-circle me-2"></i>Xem chi tiết
+                                    </button>
+                                    @if (firstOrder.Status == "Chờ xác nhận")
+                                    {
+                                        <a asp-action="CancelGroup" asp-route-groupId="@groupId" 
+                                           class="btn-action btn-cancel" 
+                                           onclick="event.preventDefault(); showCancelConfirmModal('@groupId', 'group');">
+                                            <i class="fas fa-times me-2"></i>Hủy đơn
+                                        </a>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    }
+                    else
+                    {
+                        // Hiển thị đơn hàng đặt trực tiếp (không có group hoặc chỉ có 1 đơn)
+                        @if (groupOrdersList != null)
+                        {
+                            @foreach (var order in groupOrdersList)
+                            {
+                                <div class="order-card">
+                                    <div class="order-card-header">
+                                        <div class="order-id-section">
+                                            <i class="fas fa-hashtag order-id-icon"></i>
+                                            <span class="order-id">Đơn #@order.Id</span>
+                                        </div>
+                                        <span class="status-badge status-@order.Status.ToLower().Replace(" ", "-")">
+                                            @order.Status
+                                        </span>
+                                    </div>
+
+                                    <div class="order-product-section">
+                                        <div class="product-info">
+                                            <i class="fas fa-tshirt product-icon"></i>
+                                            <div class="product-details">
+                                                <div class="product-name">@(order.Product?.Name ?? "N/A")</div>
+                                                @if (order.Product != null && !string.IsNullOrEmpty(order.Product.ImagePath))
+                                                {
+                                                    <img src="@order.Product.ImagePath" alt="@order.Product.Name" class="product-image" />
+                                                }
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="order-details-grid">
+                                        <div class="detail-item">
+                                            <div class="detail-icon">
+                                                <i class="fas fa-calendar-alt"></i>
+                                            </div>
+                                            <div class="detail-content">
+                                                <div class="detail-label">Ngày thuê</div>
+                                                <div class="detail-value">@order.RentalDate.ToString("dd/MM/yyyy")</div>
+                                            </div>
+                                        </div>
+                                        <div class="detail-item">
+                                            <div class="detail-icon">
+                                                <i class="fas fa-calendar-check"></i>
+                                            </div>
+                                            <div class="detail-content">
+                                                <div class="detail-label">Ngày trả</div>
+                                                <div class="detail-value">@order.ReturnDate.ToString("dd/MM/yyyy")</div>
+                                            </div>
+                                        </div>
+                                        <div class="detail-item full-width">
+                                            <div class="detail-icon">
+                                                <i class="fas fa-money-bill-wave"></i>
+                                            </div>
+                                            <div class="detail-content">
+                                                <div class="detail-label">Tổng tiền</div>
+                                                <div class="detail-value price">@order.TotalPrice.ToString("N0") VNĐ</div>
+                                            </div>
+                                        </div>
+                                        @if (!string.IsNullOrEmpty(order.Address))
+                                        {
+                                            <div class="detail-item full-width">
+                                                <div class="detail-icon">
+                                                    <i class="fas fa-map-marker-alt"></i>
+                                                </div>
+                                                <div class="detail-content">
+                                                    <div class="detail-label">Địa chỉ</div>
+                                                    <div class="detail-value">@order.Address</div>
+                                                </div>
+                                            </div>
+                                        }
+                                        @if (!string.IsNullOrEmpty(order.PhoneNumber))
+                                        {
+                                            <div class="detail-item">
+                                                <div class="detail-icon">
+                                                    <i class="fas fa-phone"></i>
+                                                </div>
+                                                <div class="detail-content">
+                                                    <div class="detail-label">Số điện thoại</div>
+                                                    <div class="detail-value">@order.PhoneNumber</div>
+                                                </div>
+                                            </div>
+                                        }
+                                    </div>
+
+                                    <div class="order-footer">
+                                        @if (order.Status == "Chờ xác nhận")
+                                        {
+                                            <a asp-action="Cancel" asp-route-id="@order.Id" 
+                                               class="btn-action btn-cancel" 
+                                               onclick="event.preventDefault(); showCancelConfirmModal('@order.Id', 'single');">
+                                                <i class="fas fa-times me-2"></i>Hủy đơn
+                                            </a>
+                                        }
+                                        else if (order.Status == "Approved" || order.Status == "Đã duyệt")
+                                        {
+                                            var daysLeft = (order.ReturnDate - DateTime.Now).Days;
+                                            <div class="time-remaining">
+                                                <i class="fas fa-clock me-2"></i>
+                                                @if (daysLeft > 0)
+                                                {
+                                                    <span>Còn @daysLeft ngày</span>
+                                                }
+                                                else if (daysLeft == 0)
+                                                {
+                                                    <span>Hết hạn hôm nay</span>
+                                                }
+                                                else
+                                                {
+                                                    <span>Đã quá hạn @Math.Abs(daysLeft) ngày</span>
+                                                }
+                                            </div>
+                                        }
+                                    </div>
+                                </div>
+                            }
+                        }
+                    }
+                }
+            }
+            else
+            {
+                // Fallback: hiển thị như cũ nếu không có groupedOrders
+                @foreach (var order in Model)
+                {
+                    <div class="order-card">
+                        <div class="order-card-header">
+                            <div class="order-id-section">
+                                <i class="fas fa-hashtag order-id-icon"></i>
+                                <span class="order-id">Đơn #@order.Id</span>
+                            </div>
+                            <span class="status-badge status-@order.Status.ToLower().Replace(" ", "-")">
+                                @order.Status
+                            </span>
+                        </div>
+
+                        <div class="order-product-section">
+                            <div class="product-info">
+                                <i class="fas fa-tshirt product-icon"></i>
+                                <div class="product-details">
+                                    <div class="product-name">@(order.Product?.Name ?? "N/A")</div>
+                                    @if (order.Product != null && !string.IsNullOrEmpty(order.Product.ImagePath))
+                                    {
+                                        <img src="@order.Product.ImagePath" alt="@order.Product.Name" class="product-image" />
+                                    }
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="order-details-grid">
+                            <div class="detail-item">
+                                <div class="detail-icon">
+                                    <i class="fas fa-calendar-alt"></i>
+                                </div>
+                                <div class="detail-content">
+                                    <div class="detail-label">Ngày thuê</div>
+                                    <div class="detail-value">@order.RentalDate.ToString("dd/MM/yyyy")</div>
+                                </div>
+                            </div>
+                            <div class="detail-item">
+                                <div class="detail-icon">
+                                    <i class="fas fa-calendar-check"></i>
+                                </div>
+                                <div class="detail-content">
+                                    <div class="detail-label">Ngày trả</div>
+                                    <div class="detail-value">@order.ReturnDate.ToString("dd/MM/yyyy")</div>
+                                </div>
+                            </div>
+                            <div class="detail-item full-width">
+                                <div class="detail-icon">
+                                    <i class="fas fa-money-bill-wave"></i>
+                                </div>
+                                <div class="detail-content">
+                                    <div class="detail-label">Tổng tiền</div>
+                                    <div class="detail-value price">@order.TotalPrice.ToString("N0") VNĐ</div>
+                                </div>
+                            </div>
+                            @if (!string.IsNullOrEmpty(order.Address))
+                            {
+                                <div class="detail-item full-width">
+                                    <div class="detail-icon">
+                                        <i class="fas fa-map-marker-alt"></i>
+                                    </div>
+                                    <div class="detail-content">
+                                        <div class="detail-label">Địa chỉ</div>
+                                        <div class="detail-value">@order.Address</div>
+                                    </div>
+                                </div>
+                            }
+                            @if (!string.IsNullOrEmpty(order.PhoneNumber))
+                            {
+                                <div class="detail-item">
+                                    <div class="detail-icon">
+                                        <i class="fas fa-phone"></i>
+                                    </div>
+                                    <div class="detail-content">
+                                        <div class="detail-label">Số điện thoại</div>
+                                        <div class="detail-value">@order.PhoneNumber</div>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+
+                        <div class="order-footer">
+                            @if (order.Status == "Chờ xác nhận")
+                            {
+                                <a asp-action="Cancel" asp-route-id="@order.Id" 
+                                   class="btn-action btn-cancel" 
+                                   onclick="event.preventDefault(); showCancelConfirmModal('@order.Id', 'single');">
+                                    <i class="fas fa-times me-2"></i>Hủy đơn
+                                </a>
+                            }
+                            else if (order.Status == "Approved" || order.Status == "Đã duyệt")
+                            {
+                                var daysLeft = (order.ReturnDate - DateTime.Now).Days;
+                                <div class="time-remaining">
+                                    <i class="fas fa-clock me-2"></i>
+                                    @if (daysLeft > 0)
+                                    {
+                                        <span>Còn @daysLeft ngày</span>
+                                    }
+                                    else if (daysLeft == 0)
+                                    {
+                                        <span>Hết hạn hôm nay</span>
+                                    }
+                                    else
+                                    {
+                                        <span>Đã quá hạn @Math.Abs(daysLeft) ngày</span>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    </div>
+                }
+            }
+        </div>
+    }
+</div>
+
+<style>
+    .rental-orders-page {
+        max-width: 1400px;
+        margin: 0 auto;
+        padding: 2rem 1.5rem;
+    }
+
+    .orders-header {
+        margin-bottom: 2.5rem;
+        text-align: center;
+    }
+
+    .page-title {
+        font-size: 2.5rem;
+        font-weight: 700;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        margin-bottom: 0.5rem;
+        font-family: 'Poppins', sans-serif;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .page-title i {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+
+    .page-subtitle {
+        font-size: 1.1rem;
+        color: #6c757d;
+        margin-bottom: 1.5rem;
+    }
+
+    .btn-create-order {
+        display: inline-flex;
+        align-items: center;
+        padding: 12px 28px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        text-decoration: none;
+        border-radius: 25px;
+        font-weight: 600;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+    }
+
+    .btn-create-order:hover {
+        background: linear-gradient(135deg, #5568d3 0%, #6a3d8f 100%);
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(102, 126, 234, 0.5);
+        color: white;
+    }
+
+    .search-form {
+        margin-bottom: 2rem;
+    }
+
+    .search-wrapper {
+        display: flex;
+        align-items: center;
+        max-width: 600px;
+        margin: 0 auto;
+        background: white;
+        border-radius: 25px;
+        padding: 0.5rem;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+    }
+
+    .search-icon {
+        color: #667eea;
+        padding: 0 1rem;
+        font-size: 1.1rem;
+    }
+
+    .search-input {
+        flex: 1;
+        border: none;
+        outline: none;
+        padding: 0.75rem;
+        font-size: 1rem;
+        color: #2c3e50;
+    }
+
+    .search-input::placeholder {
+        color: #adb5bd;
+    }
+
+    .btn-search {
+        padding: 10px 24px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border: none;
+        border-radius: 20px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+
+    .btn-search:hover {
+        background: linear-gradient(135deg, #5568d3 0%, #6a3d8f 100%);
+        transform: translateY(-1px);
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 4rem 2rem;
+        background: white;
+        border-radius: 20px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+    }
+
+    .empty-icon {
+        font-size: 5rem;
+        color: #667eea;
+        margin-bottom: 1.5rem;
+        opacity: 0.6;
+    }
+
+    .empty-title {
+        font-size: 1.8rem;
+        font-weight: 700;
+        color: #2c3e50;
+        margin-bottom: 0.5rem;
+    }
+
+    .empty-text {
+        color: #6c757d;
+        margin-bottom: 2rem;
+        font-size: 1.1rem;
+    }
+
+    .btn-create-empty {
+        display: inline-flex;
+        align-items: center;
+        padding: 12px 28px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        text-decoration: none;
+        border-radius: 25px;
+        font-weight: 600;
+        transition: all 0.3s ease;
+    }
+
+    .btn-create-empty:hover {
+        background: linear-gradient(135deg, #5568d3 0%, #6a3d8f 100%);
+        transform: translateY(-2px);
+        color: white;
+    }
+
+    .orders-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+        gap: 2rem;
+    }
+
+    .order-card {
+        background: white;
+        border-radius: 20px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        overflow: hidden;
+        transition: all 0.3s ease;
+        animation: fadeInUp 0.5s ease-out;
+    }
+
+    @@keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .order-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 15px 40px rgba(102, 126, 234, 0.2);
+    }
+
+    .order-card-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        padding: 1.5rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .order-id-section {
+        display: flex;
+        align-items: center;
+        color: white;
+    }
+
+    .order-id-icon {
+        margin-right: 0.5rem;
+        font-size: 1.2rem;
+    }
+
+    .order-id {
+        font-size: 1.2rem;
+        font-weight: 700;
+    }
+
+    .status-badge {
+        padding: 6px 16px;
+        border-radius: 20px;
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: white;
+    }
+
+    .status-chờ-xác-nhận {
+        background: linear-gradient(135deg, #ffc107 0%, #ff9800 100%);
+    }
+
+    .status-approved,
+    .status-đã-duyệt {
+        background: linear-gradient(135deg, #4caf50 0%, #45a049 100%);
+    }
+
+    .status-canceled,
+    .status-đã-hủy {
+        background: linear-gradient(135deg, #f44336 0%, #d32f2f 100%);
+    }
+
+    .status-pending {
+        background: linear-gradient(135deg, #ff9800 0%, #f57c00 100%);
+    }
+
+    .order-product-section {
+        padding: 1.5rem;
+        border-bottom: 1px solid #e9ecef;
+    }
+
+    .product-info {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    .product-icon {
+        font-size: 2rem;
+        color: #667eea;
+    }
+
+    .product-details {
+        flex: 1;
+    }
+
+    .product-name {
+        font-size: 1.2rem;
+        font-weight: 600;
+        color: #2c3e50;
+        margin-bottom: 0.5rem;
+    }
+
+    .product-image {
+        width: 60px;
+        height: 60px;
+        object-fit: cover;
+        border-radius: 10px;
+        border: 2px solid #e9ecef;
+    }
+
+    .order-details-grid {
+        padding: 1.5rem;
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 1rem;
+    }
+
+    .detail-item {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.75rem;
+        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+        border-radius: 12px;
+    }
+
+    .detail-item.full-width {
+        grid-column: 1 / -1;
+    }
+
+    .detail-icon {
+        width: 40px;
+        height: 40px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 1.1rem;
+        flex-shrink: 0;
+    }
+
+    .detail-content {
+        flex: 1;
+    }
+
+    .detail-label {
+        font-size: 0.85rem;
+        color: #6c757d;
+        margin-bottom: 0.3rem;
+    }
+
+    .detail-value {
+        font-size: 1rem;
+        font-weight: 600;
+        color: #2c3e50;
+    }
+
+    .detail-value.price {
+        font-size: 1.2rem;
+        color: #667eea;
+    }
+
+    .order-footer {
+        padding: 1.5rem;
+        background: #f8f9fa;
+        border-top: 1px solid #e9ecef;
+    }
+
+    .btn-action {
+        display: inline-flex;
+        align-items: center;
+        padding: 10px 20px;
+        border-radius: 20px;
+        font-weight: 600;
+        text-decoration: none;
+        transition: all 0.3s ease;
+        border: none;
+        cursor: pointer;
+    }
+
+    .btn-cancel {
+        background: linear-gradient(135deg, #f44336 0%, #d32f2f 100%);
+        color: white;
+    }
+
+    .btn-cancel:hover {
+        background: linear-gradient(135deg, #d32f2f 0%, #b71c1c 100%);
+        transform: translateY(-2px);
+        color: white;
+    }
+
+    .time-remaining {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0.75rem;
+        background: linear-gradient(135deg, #4caf50 0%, #45a049 100%);
+        color: white;
+        border-radius: 15px;
+        font-weight: 600;
+    }
+
+    /* Cart Group Card Styles */
+    .cart-group-card {
+        border: 2px solid #667eea;
+    }
+
+    .cart-group-products {
+        padding: 1.5rem;
+        border-bottom: 1px solid #e9ecef;
+        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+    }
+
+    .group-header {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-weight: 600;
+        color: #667eea;
+        margin-bottom: 1rem;
+        font-size: 1.1rem;
+    }
+
+    .group-header i {
+        font-size: 1.3rem;
+    }
+
+    .products-list {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+    }
+
+    .group-product-item {
+        background: white;
+        border-radius: 10px;
+        padding: 1rem;
+        border: 1px solid #dee2e6;
+    }
+
+    .product-info-mini {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    .product-image-mini {
+        width: 60px;
+        height: 60px;
+        object-fit: cover;
+        border-radius: 8px;
+        border: 2px solid #e9ecef;
+    }
+
+    .product-details-mini {
+        flex: 1;
+    }
+
+    .product-name-mini {
+        font-weight: 600;
+        color: #2c3e50;
+        margin-bottom: 0.5rem;
+        font-size: 1rem;
+    }
+
+    .product-dates-mini {
+        font-size: 0.85rem;
+        color: #6c757d;
+        margin-bottom: 0.5rem;
+    }
+
+    .product-dates-mini i {
+        margin: 0 0.25rem;
+    }
+
+    .product-price-mini {
+        font-weight: 600;
+        color: #667eea;
+        font-size: 1rem;
+    }
+
+    /* Styles for cart order display */
+    .product-images-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 0.5rem;
+        margin-top: 1rem;
+    }
+
+    .product-image-small {
+        width: 100%;
+        height: 80px;
+        object-fit: cover;
+        border-radius: 8px;
+        border: 2px solid #e9ecef;
+        transition: transform 0.3s ease;
+    }
+
+    .product-image-small:hover {
+        transform: scale(1.1);
+        z-index: 10;
+        position: relative;
+    }
+
+    .more-images-count {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(102, 126, 234, 0.1);
+        border: 2px dashed #667eea;
+        border-radius: 8px;
+        color: #667eea;
+        font-weight: 600;
+        font-size: 0.9rem;
+    }
+
+    .order-details-expandable {
+        padding: 1.5rem;
+        background: #f8f9fa;
+        border-top: 2px solid #e9ecef;
+        margin-top: 1rem;
+        animation: slideDown 0.3s ease;
+    }
+
+    @@keyframes slideDown {
+        from {
+            opacity: 0;
+            transform: translateY(-10px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .expanded-products-list {
+        margin-top: 1rem;
+    }
+
+    .expanded-title {
+        font-size: 1.1rem;
+        font-weight: 600;
+        color: #667eea;
+        margin-bottom: 1rem;
+        display: flex;
+        align-items: center;
+    }
+
+    .products-list-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+        gap: 1rem;
+    }
+
+    .expanded-product-item {
+        background: white;
+        border-radius: 10px;
+        padding: 1rem;
+        border: 1px solid #dee2e6;
+        display: flex;
+        gap: 1rem;
+        align-items: center;
+    }
+
+    .expanded-product-image {
+        width: 80px;
+        height: 80px;
+        object-fit: cover;
+        border-radius: 8px;
+        border: 2px solid #e9ecef;
+    }
+
+    .expanded-product-info {
+        flex: 1;
+    }
+
+    .expanded-product-name {
+        font-weight: 600;
+        color: #2c3e50;
+        margin-bottom: 0.5rem;
+        font-size: 1rem;
+    }
+
+    .expanded-product-price {
+        color: #667eea;
+        font-weight: 600;
+        margin-bottom: 0.25rem;
+    }
+
+    .expanded-product-dates {
+        font-size: 0.85rem;
+        color: #6c757d;
+    }
+
+    .btn-details-toggle {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+    }
+
+    .btn-details-toggle:hover {
+        background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+        transform: translateY(-2px);
+        color: white;
+    }
+
+    .action-buttons {
+        display: flex;
+        gap: 1rem;
+        flex-wrap: wrap;
+    }
+
+    @@media (max-width: 768px) {
+        .orders-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .order-details-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .search-wrapper {
+            flex-direction: column;
+            padding: 1rem;
+        }
+
+        .search-input {
+            width: 100%;
+            margin-bottom: 0.5rem;
+        }
+
+        .btn-search {
+            width: 100%;
+        }
+    }
+
+    /* Cancel Confirmation Modal Styles */
+    .cancel-confirm-modal {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 10000;
+        align-items: center;
+        justify-content: center;
+        opacity: 0;
+        transition: opacity 0.3s ease;
+    }
+
+    .cancel-confirm-modal.show {
+        opacity: 1;
+    }
+
+    .modal-overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.6);
+        backdrop-filter: blur(4px);
+    }
+
+    .modal-content {
+        position: relative;
+        background: white;
+        border-radius: 20px;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        max-width: 500px;
+        width: 90%;
+        max-height: 90vh;
+        overflow: hidden;
+        transform: scale(0.9) translateY(20px);
+        transition: transform 0.3s ease;
+        z-index: 10001;
+    }
+
+    .cancel-confirm-modal.show .modal-content {
+        transform: scale(1) translateY(0);
+    }
+
+    .modal-header {
+        background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+        padding: 2rem;
+        text-align: center;
+        color: white;
+    }
+
+    .modal-icon {
+        font-size: 4rem;
+        margin-bottom: 1rem;
+        animation: pulse 2s infinite;
+    }
+
+    @@keyframes pulse {
+        0%, 100% {
+            transform: scale(1);
+        }
+        50% {
+            transform: scale(1.1);
+        }
+    }
+
+    .modal-title {
+        font-size: 1.5rem;
+        font-weight: 700;
+        margin: 0;
+        font-family: 'Poppins', sans-serif;
+    }
+
+    .modal-body {
+        padding: 2rem;
+        text-align: center;
+    }
+
+    .modal-message {
+        font-size: 1.1rem;
+        color: #333;
+        margin-bottom: 1rem;
+        line-height: 1.6;
+        font-weight: 500;
+    }
+
+    .modal-warning {
+        font-size: 0.9rem;
+        color: #f59e0b;
+        background: #fef3c7;
+        padding: 0.75rem 1rem;
+        border-radius: 10px;
+        margin: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .modal-footer {
+        padding: 1.5rem 2rem;
+        display: flex;
+        gap: 1rem;
+        justify-content: flex-end;
+        background: #f9fafb;
+        border-top: 1px solid #e5e7eb;
+    }
+
+    .btn-modal {
+        padding: 0.75rem 1.5rem;
+        border: none;
+        border-radius: 10px;
+        font-size: 1rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        display: flex;
+        align-items: center;
+        font-family: 'Inter', sans-serif;
+    }
+
+    .btn-cancel-modal {
+        background: #f3f4f6;
+        color: #6b7280;
+    }
+
+    .btn-cancel-modal:hover {
+        background: #e5e7eb;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    }
+
+    .btn-confirm-modal {
+        background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+        color: white;
+    }
+
+    .btn-confirm-modal:hover {
+        background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
+    }
+
+    @@media (max-width: 768px) {
+        .modal-content {
+            width: 95%;
+            max-width: none;
+        }
+
+        .modal-header {
+            padding: 1.5rem;
+        }
+
+        .modal-icon {
+            font-size: 3rem;
+        }
+
+        .modal-title {
+            font-size: 1.2rem;
+        }
+
+        .modal-body {
+            padding: 1.5rem;
+        }
+
+        .modal-footer {
+            padding: 1rem;
+            flex-direction: column;
+        }
+
+        .btn-modal {
+            width: 100%;
+            justify-content: center;
+        }
+    }
+</style>
+
+<!-- Cancel Confirmation Modal -->
+<div id="cancelConfirmModal" class="cancel-confirm-modal">
+    <div class="modal-overlay" onclick="closeCancelConfirmModal()"></div>
+    <div class="modal-content">
+        <div class="modal-header">
+            <div class="modal-icon">
+                <i class="fas fa-exclamation-triangle"></i>
+            </div>
+            <h3 class="modal-title">Xác nhận hủy đơn hàng</h3>
+        </div>
+        <div class="modal-body">
+            <p class="modal-message" id="cancelModalMessage">
+                Bạn có chắc chắn muốn hủy đơn hàng này?
+            </p>
+            <p class="modal-warning">
+                <i class="fas fa-info-circle me-2"></i>
+                Hành động này không thể hoàn tác.
+            </p>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn-modal btn-cancel-modal" onclick="closeCancelConfirmModal()">
+                <i class="fas fa-times me-2"></i>Không
+            </button>
+            <button type="button" class="btn-modal btn-confirm-modal" id="confirmCancelBtn">
+                <i class="fas fa-check me-2"></i>Có, hủy đơn
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+    function toggleDetails(groupId) {
+        const detailsElement = document.getElementById('details_' + groupId);
+        const button = event.target.closest('.btn-details-toggle');
+        
+        if (detailsElement.style.display === 'none' || detailsElement.style.display === '') {
+            detailsElement.style.display = 'block';
+            if (button) {
+                button.innerHTML = '<i class="fas fa-chevron-up me-2"></i>Ẩn chi tiết';
+            }
+        } else {
+            detailsElement.style.display = 'none';
+            if (button) {
+                button.innerHTML = '<i class="fas fa-info-circle me-2"></i>Xem chi tiết';
+            }
+        }
+    }
+
+    // Cancel Confirmation Modal Functions
+    let cancelActionUrl = '';
+    let cancelActionType = '';
+
+    function showCancelConfirmModal(id, type) {
+        const modal = document.getElementById('cancelConfirmModal');
+        const message = document.getElementById('cancelModalMessage');
+        const confirmBtn = document.getElementById('confirmCancelBtn');
+        
+        cancelActionType = type;
+        
+        if (type === 'group') {
+            message.textContent = 'Bạn có chắc chắn muốn hủy tất cả đơn hàng trong nhóm này?';
+            cancelActionUrl = '@Url.Action("CancelGroup", "RentalOrder")?groupId=' + id;
+        } else {
+            message.textContent = 'Bạn có chắc chắn muốn hủy đơn hàng này?';
+            cancelActionUrl = '@Url.Action("Cancel", "RentalOrder")?id=' + id;
+        }
+        
+        // Set up confirm button
+        confirmBtn.onclick = function() {
+            window.location.href = cancelActionUrl;
+        };
+        
+        modal.style.display = 'flex';
+        setTimeout(() => {
+            modal.classList.add('show');
+        }, 10);
+    }
+
+    function closeCancelConfirmModal() {
+        const modal = document.getElementById('cancelConfirmModal');
+        modal.classList.remove('show');
+        setTimeout(() => {
+            modal.style.display = 'none';
+        }, 300);
+    }
+
+    // Close modal on Escape key
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            closeCancelConfirmModal();
+        }
+    });
+</script>

@@ -71,7 +71,7 @@ namespace PROJECT_MSI.Areas.Identity.Pages.Account
                     await _userManager.AddToRoleAsync(user, "Customer");
 
                     await _signInManager.SignInAsync(user, isPersistent: false);
-                    return RedirectToPage("/Index");
+                    return RedirectToPage("/Index", new { area = "" });
                 }
 
                 foreach (var error in result.Errors)

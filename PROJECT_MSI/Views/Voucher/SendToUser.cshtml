@@ -1,0 +1,280 @@
+@{
+    ViewData["Title"] = "Gửi Voucher";
+    var voucher = ViewBag.Voucher as PROJECT_MSI.Models.Voucher;
+    var ranks = ViewBag.Ranks as List<PROJECT_MSI.Models.MembershipRank> ?? new List<PROJECT_MSI.Models.MembershipRank>();
+    var usersByRank = ViewBag.UsersByRank as Dictionary<int, List<PROJECT_MSI.Models.ApplicationUser>> ?? new Dictionary<int, List<PROJECT_MSI.Models.ApplicationUser>>();
+    var userMemberships = ViewBag.UserMemberships as Dictionary<string, PROJECT_MSI.Models.UserMembership> ?? new Dictionary<string, PROJECT_MSI.Models.UserMembership>();
+    
+    var errorMessage = Context.Session.GetString("VoucherErrorMessage");
+    var successMessage = Context.Session.GetString("VoucherSuccessMessage");
+    if (!string.IsNullOrEmpty(errorMessage))
+    {
+        Context.Session.Remove("VoucherErrorMessage");
+    }
+    if (!string.IsNullOrEmpty(successMessage))
+    {
+        Context.Session.Remove("VoucherSuccessMessage");
+    }
+}
+
+<h2>Gửi Voucher: @voucher?.Code</h2>
+
+@if (!string.IsNullOrEmpty(errorMessage))
+{
+    <div id="voucherErrorToast" class="voucher-error-toast">
+        <div class="toast-content">
+            <i class="fas fa-exclamation-circle"></i>
+            <span>@errorMessage</span>
+        </div>
+    </div>
+}
+
+@if (!string.IsNullOrEmpty(successMessage))
+{
+    <div id="voucherSuccessToast" class="voucher-success-toast">
+        <div class="toast-content">
+            <i class="fas fa-check-circle"></i>
+            <span>@successMessage</span>
+        </div>
+    </div>
+}
+
+<div class="send-container">
+    <div class="voucher-info">
+        <h4>Thông tin Voucher</h4>
+        <p><strong>Mã:</strong> @voucher?.Code</p>
+        <p><strong>Tên:</strong> @voucher?.Name</p>
+        <p><strong>Số lượng còn lại:</strong> 
+            @if (voucher?.Quantity.HasValue == true)
+            {
+                <span>@(voucher.Quantity.Value - voucher.UsedCount)</span>
+            }
+            else
+            {
+                <span>Không giới hạn</span>
+            }
+        </p>
+    </div>
+
+    <form asp-action="SendToUser" method="post" id="sendVoucherForm">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="voucherId" value="@voucher?.Id" />
+        
+        <div class="form-group">
+            <label>Chọn Rank để gửi voucher:</label>
+            <div class="rank-list">
+                @foreach (var rank in ranks)
+                {
+                    var usersInRank = usersByRank.ContainsKey(rank.Id) ? usersByRank[rank.Id] : new List<PROJECT_MSI.Models.ApplicationUser>();
+                    <div class="rank-item">
+                        <div class="rank-header">
+                            <input type="checkbox" name="rankIds" value="@rank.Id" id="rank_@rank.Id" class="rank-checkbox" />
+                            <label for="rank_@rank.Id" class="rank-label">
+                                <span class="rank-badge" style="background-color: @rank.BadgeColor;">
+                                    @rank.Name
+                                </span>
+                                <span class="rank-count">(@usersInRank.Count người dùng)</span>
+                            </label>
+                        </div>
+                        @if (usersInRank.Any())
+                        {
+                            <div class="users-in-rank">
+                                @foreach (var user in usersInRank)
+                                {
+                                    <div class="user-item-mini">
+                                        <i class="fas fa-user"></i>
+                                        <span>@(user.FullName ?? user.UserName)</span>
+                                    </div>
+                                }
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+
+        <div class="form-group">
+            <button type="submit" class="btn btn-primary">Gửi Voucher</button>
+            <a asp-action="Index" class="btn btn-secondary">Quay lại</a>
+        </div>
+    </form>
+</div>
+
+<style>
+    .send-container {
+        max-width: 900px;
+        margin: 0 auto;
+        padding: 2rem;
+        background: white;
+        border-radius: 10px;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+    }
+
+    .voucher-info {
+        background: #f8f9fa;
+        padding: 1.5rem;
+        border-radius: 10px;
+        margin-bottom: 2rem;
+    }
+
+    .rank-list {
+        max-height: 500px;
+        overflow-y: auto;
+        border: 1px solid #ddd;
+        border-radius: 5px;
+        padding: 1rem;
+    }
+
+    .rank-item {
+        padding: 1rem;
+        border-bottom: 1px solid #eee;
+        margin-bottom: 1rem;
+    }
+
+    .rank-item:last-child {
+        border-bottom: none;
+        margin-bottom: 0;
+    }
+
+    .rank-header {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin-bottom: 0.5rem;
+    }
+
+    .rank-checkbox {
+        width: 20px;
+        height: 20px;
+        cursor: pointer;
+    }
+
+    .rank-label {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        cursor: pointer;
+        font-weight: 600;
+    }
+
+    .rank-badge {
+        padding: 4px 12px;
+        border-radius: 15px;
+        color: white;
+        font-size: 0.9rem;
+    }
+
+    .rank-count {
+        color: #6c757d;
+        font-size: 0.9rem;
+        font-weight: normal;
+    }
+
+    .users-in-rank {
+        margin-left: 2rem;
+        margin-top: 0.5rem;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+
+    .user-item-mini {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+        padding: 4px 8px;
+        background: #f8f9fa;
+        border-radius: 5px;
+        font-size: 0.85rem;
+        color: #6c757d;
+    }
+
+    .btn {
+        padding: 10px 20px;
+        border-radius: 5px;
+        text-decoration: none;
+        margin-right: 10px;
+        border: none;
+        cursor: pointer;
+    }
+
+    .btn-primary {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+    }
+
+    .btn-secondary {
+        background: #6c757d;
+        color: white;
+    }
+
+    .voucher-error-toast,
+    .voucher-success-toast {
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        z-index: 9999;
+        min-width: 300px;
+        max-width: 500px;
+        padding: 1rem 1.5rem;
+        border-radius: 10px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        animation: slideInRight 0.3s ease-out, fadeOut 0.3s ease-out 2.7s forwards;
+    }
+
+    .voucher-error-toast {
+        background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+        color: white;
+    }
+
+    .voucher-success-toast {
+        background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        color: white;
+    }
+
+    .toast-content {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    .toast-content i {
+        font-size: 1.2rem;
+    }
+
+    @@keyframes slideInRight {
+        from {
+            transform: translateX(100%);
+            opacity: 0;
+        }
+        to {
+            transform: translateX(0);
+            opacity: 1;
+        }
+    }
+
+    @@keyframes fadeOut {
+        from {
+            opacity: 1;
+        }
+        to {
+            opacity: 0;
+        }
+    }
+</style>
+
+<script>
+    // Auto-hide toast after 3 seconds
+    setTimeout(function() {
+        const errorToast = document.getElementById('voucherErrorToast');
+        const successToast = document.getElementById('voucherSuccessToast');
+        if (errorToast) {
+            errorToast.style.animation = 'fadeOut 0.3s ease-out forwards';
+            setTimeout(() => errorToast.remove(), 300);
+        }
+        if (successToast) {
+            successToast.style.animation = 'fadeOut 0.3s ease-out forwards';
+            setTimeout(() => successToast.remove(), 300);
+        }
+    }, 3000);
+</script>

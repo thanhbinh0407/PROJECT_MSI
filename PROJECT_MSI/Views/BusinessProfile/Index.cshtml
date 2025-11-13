@@ -1,0 +1,419 @@
+@model PROJECT_MSI.Models.BusinessProfile
+
+@{
+    ViewData["Title"] = "Thông tin doanh nghiệp";
+}
+
+<div class="business-profile-page">
+    <div class="profile-header">
+        <h1 class="page-title">
+            <i class="fas fa-building me-3"></i>Thông tin doanh nghiệp
+        </h1>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success-custom">
+            <i class="fas fa-check-circle me-2"></i>@TempData["SuccessMessage"]
+        </div>
+    }
+
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger-custom">
+            <i class="fas fa-exclamation-circle me-2"></i>@TempData["ErrorMessage"]
+        </div>
+    }
+
+    <div class="profile-container">
+        <div class="status-badge status-@Model.VerificationStatus.ToLower().Replace(" ", "-")">
+            <i class="fas fa-info-circle me-2"></i>Trạng thái: @Model.VerificationStatus
+        </div>
+
+        @if (Model.VerificationStatus == "Đã xác nhận")
+        {
+            <div class="success-banner">
+                <i class="fas fa-check-circle me-2"></i>
+                <div>
+                    <strong>Tài khoản doanh nghiệp đã được xác nhận!</strong>
+                    <p>Bạn có thể sử dụng dịch vụ thuê đồ số lượng lớn cho doanh nghiệp.</p>
+                    <a asp-controller="BusinessCart" asp-action="Index" class="btn-view-cart">
+                        <i class="fas fa-shopping-cart me-2"></i>Xem giỏ hàng doanh nghiệp
+                    </a>
+                </div>
+            </div>
+        }
+
+        <div class="profile-section">
+            <h3 class="section-title">
+                <i class="fas fa-building me-2"></i>Thông tin doanh nghiệp
+            </h3>
+            <div class="info-grid">
+                <div class="info-item">
+                    <label>Tên doanh nghiệp:</label>
+                    <div>@Model.CompanyName</div>
+                </div>
+                <div class="info-item">
+                    <label>Mã số thuế:</label>
+                    <div>@Model.TaxCode</div>
+                </div>
+                <div class="info-item full-width">
+                    <label>Địa chỉ trụ sở chính:</label>
+                    <div>@Model.HeadOfficeAddress</div>
+                </div>
+                <div class="info-item">
+                    <label>Số điện thoại:</label>
+                    <div>@Model.PhoneNumber</div>
+                </div>
+                <div class="info-item">
+                    <label>Email liên hệ:</label>
+                    <div>@Model.ContactEmail</div>
+                </div>
+                @if (!string.IsNullOrEmpty(Model.BusinessField))
+                {
+                    <div class="info-item">
+                        <label>Lĩnh vực hoạt động:</label>
+                        <div>@Model.BusinessField</div>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <div class="profile-section">
+            <h3 class="section-title">
+                <i class="fas fa-user-tie me-2"></i>Người đại diện pháp luật
+            </h3>
+            <div class="info-grid">
+                <div class="info-item">
+                    <label>Họ và tên:</label>
+                    <div>@Model.LegalRepresentative</div>
+                </div>
+                @if (!string.IsNullOrEmpty(Model.RepresentativePosition))
+                {
+                    <div class="info-item">
+                        <label>Chức vụ:</label>
+                        <div>@Model.RepresentativePosition</div>
+                    </div>
+                }
+                @if (!string.IsNullOrEmpty(Model.RepresentativePhone))
+                {
+                    <div class="info-item">
+                        <label>Số điện thoại:</label>
+                        <div>@Model.RepresentativePhone</div>
+                    </div>
+                }
+                @if (!string.IsNullOrEmpty(Model.RepresentativeEmail))
+                {
+                    <div class="info-item">
+                        <label>Email:</label>
+                        <div>@Model.RepresentativeEmail</div>
+                    </div>
+                }
+            </div>
+        </div>
+
+        @if (!string.IsNullOrEmpty(Model.Description))
+        {
+            <div class="profile-section">
+                <h3 class="section-title">
+                    <i class="fas fa-info-circle me-2"></i>Mô tả
+                </h3>
+                <div class="description-text">@Model.Description</div>
+            </div>
+        }
+
+        @if (!string.IsNullOrEmpty(Model.BusinessLicenseImage) || !string.IsNullOrEmpty(Model.BusinessRegistrationImage))
+        {
+            <div class="profile-section">
+                <h3 class="section-title">
+                    <i class="fas fa-file-image me-2"></i>Tài liệu đính kèm
+                </h3>
+                <div class="document-grid">
+                    @if (!string.IsNullOrEmpty(Model.BusinessLicenseImage))
+                    {
+                        <div class="document-item">
+                            <label>Giấy phép kinh doanh:</label>
+                            <a href="@Model.BusinessLicenseImage" target="_blank">
+                                <img src="@Model.BusinessLicenseImage" alt="Giấy phép kinh doanh" class="document-image" />
+                            </a>
+                        </div>
+                    }
+                    @if (!string.IsNullOrEmpty(Model.BusinessRegistrationImage))
+                    {
+                        <div class="document-item">
+                            <label>Giấy chứng nhận đăng ký doanh nghiệp:</label>
+                            <a href="@Model.BusinessRegistrationImage" target="_blank">
+                                <img src="@Model.BusinessRegistrationImage" alt="Giấy chứng nhận đăng ký doanh nghiệp" class="document-image" />
+                            </a>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+
+        @if (Model.VerificationStatus != "Đã xác nhận")
+        {
+            <div class="form-actions">
+                <a asp-action="Edit" class="btn-edit">
+                    <i class="fas fa-edit me-2"></i>Chỉnh sửa thông tin
+                </a>
+            </div>
+        }
+
+        @if (!string.IsNullOrEmpty(Model.VerificationNotes))
+        {
+            <div class="verification-notes">
+                <h4><i class="fas fa-comment me-2"></i>Ghi chú từ admin:</h4>
+                <p>@Model.VerificationNotes</p>
+            </div>
+        }
+    </div>
+</div>
+
+<style>
+    .business-profile-page {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 2rem 1.5rem;
+    }
+
+    .profile-header {
+        text-align: center;
+        margin-bottom: 2rem;
+    }
+
+    .page-title {
+        font-size: 2.5rem;
+        font-weight: 700;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+
+    .profile-container {
+        background: white;
+        border-radius: 20px;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+        padding: 2rem;
+    }
+
+    .status-badge {
+        display: inline-flex;
+        align-items: center;
+        padding: 0.75rem 1.5rem;
+        border-radius: 10px;
+        font-weight: 600;
+        margin-bottom: 1.5rem;
+    }
+
+    .status-badge.status-chờ-xác-nhận {
+        background: #fef3c7;
+        color: #d97706;
+    }
+
+    .status-badge.status-đã-xác-nhận {
+        background: #d1fae5;
+        color: #059669;
+    }
+
+    .status-badge.status-từ-chối {
+        background: #fee2e2;
+        color: #dc2626;
+    }
+
+    .success-banner {
+        background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%);
+        border: 2px solid #059669;
+        border-radius: 15px;
+        padding: 1.5rem;
+        margin-bottom: 2rem;
+        display: flex;
+        align-items: start;
+        gap: 1rem;
+    }
+
+    .success-banner i {
+        font-size: 2rem;
+        color: #059669;
+    }
+
+    .success-banner strong {
+        display: block;
+        font-size: 1.2rem;
+        color: #065f46;
+        margin-bottom: 0.5rem;
+    }
+
+    .success-banner p {
+        color: #047857;
+        margin-bottom: 1rem;
+    }
+
+    .btn-view-cart {
+        display: inline-flex;
+        align-items: center;
+        padding: 0.75rem 1.5rem;
+        background: #059669;
+        color: white;
+        border-radius: 10px;
+        text-decoration: none;
+        font-weight: 600;
+        transition: all 0.3s ease;
+    }
+
+    .btn-view-cart:hover {
+        background: #047857;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(5, 150, 105, 0.3);
+    }
+
+    .profile-section {
+        margin-bottom: 2rem;
+        padding-bottom: 2rem;
+        border-bottom: 1px solid #e5e7eb;
+    }
+
+    .profile-section:last-child {
+        border-bottom: none;
+    }
+
+    .section-title {
+        font-size: 1.5rem;
+        font-weight: 600;
+        color: #1f2937;
+        margin-bottom: 1.5rem;
+        display: flex;
+        align-items: center;
+    }
+
+    .info-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 1.5rem;
+    }
+
+    .info-item.full-width {
+        grid-column: 1 / -1;
+    }
+
+    .info-item label {
+        display: block;
+        font-weight: 600;
+        color: #6b7280;
+        margin-bottom: 0.5rem;
+        font-size: 0.9rem;
+    }
+
+    .info-item div {
+        color: #1f2937;
+        font-size: 1rem;
+    }
+
+    .description-text {
+        color: #374151;
+        line-height: 1.6;
+        white-space: pre-wrap;
+    }
+
+    .document-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 1.5rem;
+    }
+
+    .document-item label {
+        display: block;
+        font-weight: 600;
+        color: #374151;
+        margin-bottom: 0.5rem;
+    }
+
+    .document-image {
+        width: 100%;
+        max-height: 400px;
+        object-fit: contain;
+        border-radius: 10px;
+        border: 2px solid #e5e7eb;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+
+    .document-image:hover {
+        border-color: #667eea;
+        transform: scale(1.02);
+    }
+
+    .form-actions {
+        margin-top: 2rem;
+        text-align: center;
+    }
+
+    .btn-edit {
+        display: inline-flex;
+        align-items: center;
+        padding: 0.75rem 2rem;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border-radius: 10px;
+        text-decoration: none;
+        font-weight: 600;
+        transition: all 0.3s ease;
+    }
+
+    .btn-edit:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+    }
+
+    .verification-notes {
+        background: #f3f4f6;
+        border-left: 4px solid #667eea;
+        padding: 1rem 1.5rem;
+        border-radius: 10px;
+        margin-top: 2rem;
+    }
+
+    .verification-notes h4 {
+        color: #1f2937;
+        margin-bottom: 0.5rem;
+        display: flex;
+        align-items: center;
+    }
+
+    .verification-notes p {
+        color: #4b5563;
+        margin: 0;
+    }
+
+    .alert {
+        padding: 1rem 1.5rem;
+        border-radius: 10px;
+        margin-bottom: 1.5rem;
+        display: flex;
+        align-items: center;
+    }
+
+    .alert-success-custom {
+        background: #d1fae5;
+        color: #059669;
+        border: 1px solid #a7f3d0;
+    }
+
+    .alert-danger-custom {
+        background: #fee2e2;
+        color: #dc2626;
+        border: 1px solid #fecaca;
+    }
+
+    @@media (max-width: 768px) {
+        .info-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .document-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+

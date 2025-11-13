@@ -13,11 +13,13 @@ namespace PROJECT_MSI.Areas.Identity.Pages.Account
     public class LoginModel : PageModel
     {
         private readonly SignInManager<ApplicationUser> _signInManager;
+        private readonly UserManager<ApplicationUser> _userManager;
         private readonly ILogger<LoginModel> _logger;
 
-        public LoginModel(SignInManager<ApplicationUser> signInManager, ILogger<LoginModel> logger)
+        public LoginModel(SignInManager<ApplicationUser> signInManager, UserManager<ApplicationUser> userManager, ILogger<LoginModel> logger)
         {
             _signInManager = signInManager;
+            _userManager = userManager;
             _logger = logger;
         }
 
@@ -51,12 +53,37 @@ namespace PROJECT_MSI.Areas.Identity.Pages.Account
 
             if (ModelState.IsValid)
             {
+                // Check if user exists and is locked before attempting login
+                var user = await _userManager.FindByEmailAsync(Input.Email);
+                if (user != null && user.IsAccountLocked)
+                {
+                    ModelState.AddModelError(string.Empty, $"Tài khoản của bạn đã bị khóa. Lý do: {user.LockReason ?? "Không có lý do cụ thể"}. Vui lòng liên hệ với quản trị viên hoặc gửi phản hồi để được hỗ trợ.");
+                    TempData["LockedUserId"] = user.Id;
+                    return Page();
+                }
+
                 var result = await _signInManager.PasswordSignInAsync(Input.Email, Input.Password, Input.RememberMe, lockoutOnFailure: false);
 
                 if (result.Succeeded)
                 {
                     _logger.LogInformation("User logged in.");
-                    return LocalRedirect(returnUrl);
+                    var loggedInUser = await _userManager.FindByEmailAsync(Input.Email);
+                    var displayName = loggedInUser?.FullName ?? loggedInUser?.UserName ?? "User";
+                    var loginMessage = $"Xin chào, {displayName}!";
+                    
+                    // Use both TempData and Session to ensure message is displayed
+                    TempData["LoginMessage"] = loginMessage;
+                    HttpContext.Session.SetString("LoginMessage", loginMessage);
+                    
+                    // Ensure TempData is kept for the redirect
+                    if (Url.IsLocalUrl(returnUrl))
+                    {
+                        return Redirect(returnUrl);
+                    }
+                    else
+                    {
+                        return RedirectToPage("/Index", new { area = "" });
+                    }
                 }
 
                 if (result.IsLockedOut)

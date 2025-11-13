@@ -1,0 +1,112 @@
+@model PROJECT_MSI.Models.MembershipRank
+
+@{
+    ViewData["Title"] = "Tạo Rank Mới";
+}
+
+<h2>Tạo Rank Mới</h2>
+
+<div class="form-container">
+    <form asp-action="Create" method="post">
+        <div class="form-group">
+            <label asp-for="Name" class="control-label">Tên Rank</label>
+            <input asp-for="Name" class="form-control" placeholder="Ví dụ: Vàng, Bạc, Đồng" />
+            <span asp-validation-for="Name" class="text-danger"></span>
+        </div>
+
+        <div class="form-group">
+            <label asp-for="RequiredPoints" class="control-label">Điểm cần thiết</label>
+            <input asp-for="RequiredPoints" type="number" class="form-control" min="0" />
+            <span asp-validation-for="RequiredPoints" class="text-danger"></span>
+        </div>
+
+        <div class="form-group">
+            <label asp-for="DiscountPercentage" class="control-label">Phần trăm giảm giá (%)</label>
+            <input asp-for="DiscountPercentage" type="number" class="form-control" min="0" max="100" step="0.01" />
+            <span asp-validation-for="DiscountPercentage" class="text-danger"></span>
+        </div>
+
+        <div class="form-group">
+            <label asp-for="Description" class="control-label">Mô tả</label>
+            <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+            <span asp-validation-for="Description" class="text-danger"></span>
+        </div>
+
+        <div class="form-group">
+            <label asp-for="BadgeColor" class="control-label">Màu huy hiệu</label>
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <input asp-for="BadgeColor" type="color" class="form-control" style="width: 80px; height: 40px; padding: 2px; border: 1px solid #ddd; border-radius: 5px;" />
+                <input asp-for="BadgeColor" type="text" class="form-control" placeholder="#FFD700" style="flex: 1;" />
+            </div>
+            <small class="text-muted">Chọn màu hoặc nhập mã hex (ví dụ: #FFD700 cho vàng, #C0C0C0 cho bạc, #CD7F32 cho đồng)</small>
+            <span asp-validation-for="BadgeColor" class="text-danger"></span>
+        </div>
+
+        <div class="form-group">
+            <input type="submit" value="Tạo" class="btn btn-primary" />
+            <a asp-action="Index" class="btn btn-secondary">Quay lại</a>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        // Đồng bộ giữa color picker và text input
+        const colorPicker = document.querySelector('input[type="color"]');
+        const colorText = document.querySelector('input[type="text"][placeholder="#FFD700"]');
+        
+        if (colorPicker && colorText) {
+            colorPicker.addEventListener('input', function() {
+                colorText.value = this.value.toUpperCase();
+            });
+            
+            colorText.addEventListener('input', function() {
+                if (this.value.match(/^#[0-9A-F]{6}$/i)) {
+                    colorPicker.value = this.value;
+                }
+            });
+        }
+    </script>
+}
+
+<style>
+    .form-container {
+        max-width: 600px;
+        margin: 0 auto;
+        padding: 2rem;
+        background: white;
+        border-radius: 10px;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+    }
+
+    .form-group {
+        margin-bottom: 1.5rem;
+    }
+
+    .form-control {
+        width: 100%;
+        padding: 10px;
+        border: 1px solid #ddd;
+        border-radius: 5px;
+    }
+
+    .btn {
+        padding: 10px 20px;
+        border-radius: 5px;
+        text-decoration: none;
+        margin-right: 10px;
+    }
+
+    .btn-primary {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border: none;
+    }
+
+    .btn-secondary {
+        background: #6c757d;
+        color: white;
+    }
+</style>
+

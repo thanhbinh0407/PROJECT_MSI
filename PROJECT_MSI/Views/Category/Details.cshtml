@@ -1,0 +1,462 @@
+﻿@model PROJECT_MSI.Models.Category
+
+<div class="category-details-page">
+    <div class="details-header">
+        <a asp-action="Index" class="btn-back">
+            <i class="fas fa-arrow-left me-2"></i>Back to Categories
+        </a>
+    </div>
+
+    <div class="details-container">
+        <div class="details-card">
+            <div class="details-image-section">
+                @if (!string.IsNullOrEmpty(Model.ImagePath))
+                {
+                    <img src="@Model.ImagePath" alt="@Model.Name" class="details-image" />
+                }
+                else
+                {
+                    <div class="details-placeholder">
+                        <i class="fas fa-image"></i>
+                        <p>No Image Available</p>
+                    </div>
+                }
+            </div>
+
+            <div class="details-content">
+                <div class="details-badge">
+                    <i class="fas fa-tag me-2"></i>Category
+                </div>
+                <h1 class="details-title">@Model.Name</h1>
+                
+                <div class="details-info">
+                    <div class="info-item">
+                        <div class="info-icon">
+                            <i class="fas fa-box"></i>
+                        </div>
+                        <div class="info-content">
+                            <div class="info-label">Total Products</div>
+                            <div class="info-value">@(Model.Products?.Count ?? 0)</div>
+                        </div>
+                    </div>
+                </div>
+
+                @if (User.IsInRole("Admin"))
+                {
+                    <div class="details-actions">
+                        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn-action btn-edit">
+                            <i class="fas fa-edit me-2"></i>Edit Category
+                        </a>
+                        <a asp-action="Delete" asp-route-id="@Model.Id" class="btn-action btn-delete">
+                            <i class="fas fa-trash me-2"></i>Delete Category
+                        </a>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <div class="products-section">
+            <h2 class="section-title">
+                <i class="fas fa-shopping-bag me-3"></i>Products in this Category
+            </h2>
+            
+            @if (Model.Products != null && Model.Products.Any())
+            {
+                <div class="products-grid">
+                    @foreach (var product in Model.Products)
+                    {
+                        <div class="product-item">
+                            <div class="product-item-header">
+                                <h4 class="product-name">@product.Name</h4>
+                                <div class="product-price">
+                                    <span class="price-amount">@product.PricePerDay.ToString("N0")</span>
+                                    <span class="price-currency">VND</span>
+                                    <span class="price-period">/day</span>
+                                </div>
+                            </div>
+                            <div class="product-item-body">
+                                @if (!string.IsNullOrEmpty(product.ImagePath))
+                                {
+                                    <img src="@product.ImagePath" alt="@product.Name" class="product-thumb" />
+                                }
+                                @if (!string.IsNullOrEmpty(product.Description))
+                                {
+                                    <p class="product-description">@(product.Description.Length > 100 ? product.Description.Substring(0, 100) + "..." : product.Description)</p>
+                                }
+                            </div>
+                            <div class="product-item-footer">
+                                <a asp-controller="Product" asp-action="Details" asp-route-id="@product.Id" class="btn-view-product">
+                                    <i class="fas fa-eye me-2"></i>View Details
+                                </a>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="empty-state">
+                    <i class="fas fa-box-open"></i>
+                    <p>No products in this category yet.</p>
+                    @if (User.IsInRole("Admin"))
+                    {
+                        <a asp-controller="Product" asp-action="Create" class="btn-add-product">
+                            <i class="fas fa-plus me-2"></i>Add Product
+                        </a>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<style>
+    .category-details-page {
+        padding: 2rem 0;
+        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+        min-height: 100vh;
+    }
+
+    .details-header {
+        max-width: 1200px;
+        margin: 0 auto 2rem;
+        padding: 0 1.5rem;
+    }
+
+    .btn-back {
+        display: inline-flex;
+        align-items: center;
+        padding: 10px 20px;
+        background: white;
+        color: #667eea;
+        text-decoration: none;
+        border-radius: 25px;
+        font-weight: 600;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+    }
+
+    .btn-back:hover {
+        background: #667eea;
+        color: white;
+        transform: translateX(-5px);
+    }
+
+    .details-container {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 0 1.5rem;
+    }
+
+    .details-card {
+        background: white;
+        border-radius: 25px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        overflow: hidden;
+        margin-bottom: 3rem;
+        display: grid;
+        grid-template-columns: 400px 1fr;
+        gap: 0;
+    }
+
+    .details-image-section {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 3rem;
+    }
+
+    .details-image {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        border-radius: 15px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+    }
+
+    .details-placeholder {
+        text-align: center;
+        color: white;
+        opacity: 0.7;
+    }
+
+    .details-placeholder i {
+        font-size: 5rem;
+        margin-bottom: 1rem;
+    }
+
+    .details-content {
+        padding: 3rem;
+    }
+
+    .details-badge {
+        display: inline-flex;
+        align-items: center;
+        padding: 6px 15px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border-radius: 20px;
+        font-size: 0.85rem;
+        font-weight: 600;
+        margin-bottom: 1.5rem;
+    }
+
+    .details-title {
+        font-size: 2.5rem;
+        font-weight: 700;
+        color: #2c3e50;
+        margin-bottom: 2rem;
+        font-family: 'Poppins', sans-serif;
+    }
+
+    .details-info {
+        margin-bottom: 2rem;
+    }
+
+    .info-item {
+        display: flex;
+        align-items: center;
+        gap: 1.5rem;
+        padding: 1.5rem;
+        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+        border-radius: 15px;
+    }
+
+    .info-icon {
+        width: 60px;
+        height: 60px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 1.5rem;
+    }
+
+    .info-label {
+        font-size: 0.9rem;
+        color: #6c757d;
+        margin-bottom: 0.3rem;
+    }
+
+    .info-value {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: #2c3e50;
+    }
+
+    .details-actions {
+        display: flex;
+        gap: 1rem;
+        flex-wrap: wrap;
+    }
+
+    .btn-action {
+        display: inline-flex;
+        align-items: center;
+        padding: 12px 24px;
+        border-radius: 25px;
+        font-weight: 600;
+        text-decoration: none;
+        transition: all 0.3s ease;
+        border: none;
+        cursor: pointer;
+    }
+
+    .btn-edit {
+        background: linear-gradient(135deg, #ffc107 0%, #ff9800 100%);
+        color: white;
+        box-shadow: 0 4px 15px rgba(255, 193, 7, 0.4);
+    }
+
+    .btn-edit:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(255, 193, 7, 0.5);
+        color: white;
+    }
+
+    .btn-delete {
+        background: linear-gradient(135deg, #f44336 0%, #d32f2f 100%);
+        color: white;
+        box-shadow: 0 4px 15px rgba(244, 67, 54, 0.4);
+    }
+
+    .btn-delete:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(244, 67, 54, 0.5);
+        color: white;
+    }
+
+    .products-section {
+        margin-top: 3rem;
+    }
+
+    .section-title {
+        font-size: 2rem;
+        font-weight: 700;
+        color: #2c3e50;
+        margin-bottom: 2rem;
+        font-family: 'Poppins', sans-serif;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+
+    .products-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        gap: 1.5rem;
+    }
+
+    .product-item {
+        background: white;
+        border-radius: 15px;
+        padding: 1.5rem;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
+        transition: all 0.3s ease;
+    }
+
+    .product-item:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.12);
+    }
+
+    .product-item-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 1rem;
+        gap: 1rem;
+    }
+
+    .product-name {
+        font-size: 1.2rem;
+        font-weight: 700;
+        color: #2c3e50;
+        margin: 0;
+    }
+
+    .product-price {
+        display: flex;
+        align-items: baseline;
+        gap: 3px;
+        white-space: nowrap;
+    }
+
+    .price-amount {
+        font-size: 1.3rem;
+        font-weight: 700;
+        color: #667eea;
+    }
+
+    .price-currency {
+        font-size: 0.9rem;
+        color: #6c757d;
+    }
+
+    .price-period {
+        font-size: 0.75rem;
+        color: #6c757d;
+    }
+
+    .product-thumb {
+        width: 100%;
+        height: 150px;
+        object-fit: cover;
+        border-radius: 10px;
+        margin-bottom: 1rem;
+    }
+
+    .product-description {
+        color: #6c757d;
+        font-size: 0.9rem;
+        line-height: 1.6;
+        margin-bottom: 1rem;
+    }
+
+    .btn-view-product {
+        display: inline-flex;
+        align-items: center;
+        width: 100%;
+        justify-content: center;
+        padding: 10px 20px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        text-decoration: none;
+        border-radius: 25px;
+        font-weight: 600;
+        transition: all 0.3s ease;
+    }
+
+    .btn-view-product:hover {
+        background: linear-gradient(135deg, #5568d3 0%, #6a3d8f 100%);
+        transform: translateY(-2px);
+        color: white;
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 4rem 2rem;
+        background: white;
+        border-radius: 20px;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
+    }
+
+    .empty-state i {
+        font-size: 4rem;
+        color: #667eea;
+        margin-bottom: 1.5rem;
+        opacity: 0.5;
+    }
+
+    .empty-state p {
+        font-size: 1.2rem;
+        color: #6c757d;
+        margin-bottom: 2rem;
+    }
+
+    .btn-add-product {
+        display: inline-flex;
+        align-items: center;
+        padding: 12px 24px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        text-decoration: none;
+        border-radius: 25px;
+        font-weight: 600;
+        transition: all 0.3s ease;
+    }
+
+    .btn-add-product:hover {
+        background: linear-gradient(135deg, #5568d3 0%, #6a3d8f 100%);
+        transform: translateY(-2px);
+        color: white;
+    }
+
+    @@media (max-width: 968px) {
+        .details-card {
+            grid-template-columns: 1fr;
+        }
+
+        .details-image-section {
+            min-height: 300px;
+        }
+    }
+
+    @@media (max-width: 768px) {
+        .products-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .details-content {
+            padding: 2rem;
+        }
+
+        .details-title {
+            font-size: 2rem;
+        }
+    }
+</style>

@@ -1,0 +1,61 @@
+﻿@model PROJECT_MSI.Models.Category
+
+<!-- Delete confirmation title -->
+<h2>Delete Category</h2>
+
+<!-- Confirmation message -->
+<h4>Are you sure you want to delete the category "@Model.Name"?</h4>
+
+<!-- Container for displaying category details -->
+<div class="category-details">
+    <dl class="row">
+        <dt class="col-sm-3">Category Name</dt>
+        <dd class="col-sm-9">@Model.Name</dd>
+
+        <dt class="col-sm-3">Image</dt>
+        <dd class="col-sm-9">
+            @if (!string.IsNullOrEmpty(Model.ImagePath))
+            {
+                <img src="@Model.ImagePath" alt="@Model.Name" style="max-width: 200px; height: auto;" />
+            }
+            else
+            {
+                <span>No image</span>
+            }
+        </dd>
+    </dl>
+
+    <!-- Delete confirmation form -->
+    <form asp-action="Delete" method="post">
+        <input type="hidden" asp-for="Id" />
+        <input type="submit" value="Delete" class="btn btn-danger" />
+        <a asp-action="Index" class="btn btn-secondary">Back</a>
+    </form>
+</div>
+
+<!-- CSS for styling -->
+<style>
+    .category-details {
+        padding: 20px;
+        border: 1px solid #ddd;
+        border-radius: 5px;
+        background-color: #f9f9f9;
+    }
+
+    .row {
+        margin-bottom: 10px;
+    }
+
+    .col-sm-3 {
+        font-weight: bold;
+    }
+
+    .btn {
+        margin-right: 10px;
+        padding: 8px 16px;
+    }
+
+    img {
+        border-radius: 5px;
+    }
+</style>

@@ -1,0 +1,476 @@
+@model PROJECT_MSI.Models.UserProfile
+
+<div class="user-profile-page">
+    <div class="profile-header">
+        <h1 class="page-title">
+            <i class="fas fa-user-circle me-3"></i>Thông tin cá nhân
+        </h1>
+        <p class="page-subtitle">Cập nhật thông tin để xác nhận danh tính của bạn</p>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success-custom">
+            <i class="fas fa-check-circle me-2"></i>@TempData["SuccessMessage"]
+        </div>
+    }
+
+    <div class="profile-container">
+        <form asp-controller="UserProfile" asp-action="CreateOrUpdate" method="post" enctype="multipart/form-data" class="profile-form">
+            @Html.AntiForgeryToken()
+            
+            @if (Model != null)
+            {
+                @if (Model.Id > 0)
+                {
+                    <input type="hidden" asp-for="Id" />
+                }
+                @if (!string.IsNullOrEmpty(Model.UserId))
+                {
+                    <input type="hidden" asp-for="UserId" />
+                }
+            }
+
+            <div class="profile-section">
+                <h3 class="section-title">
+                    <i class="fas fa-id-card me-2"></i>Thông tin cơ bản
+                </h3>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label asp-for="FullName">
+                            <i class="fas fa-user me-2"></i>Họ và tên *
+                        </label>
+                        <input asp-for="FullName" class="form-control-custom" placeholder="Nhập họ và tên đầy đủ" />
+                        <span asp-validation-for="FullName" class="text-danger"></span>
+                    </div>
+
+                    <div class="form-group">
+                        <label asp-for="DateOfBirth">
+                            <i class="fas fa-calendar me-2"></i>Ngày sinh
+                        </label>
+                        <input asp-for="DateOfBirth" type="date" class="form-control-custom" />
+                        <span asp-validation-for="DateOfBirth" class="text-danger"></span>
+                    </div>
+
+                    <div class="form-group">
+                        <label asp-for="Gender">
+                            <i class="fas fa-venus-mars me-2"></i>Giới tính
+                        </label>
+                        <select asp-for="Gender" class="form-control-custom">
+                            <option value="">-- Chọn giới tính --</option>
+                            <option value="Nam">Nam</option>
+                            <option value="Nữ">Nữ</option>
+                            <option value="Khác">Khác</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label asp-for="PhoneNumber">
+                            <i class="fas fa-phone me-2"></i>Số điện thoại
+                        </label>
+                        <input asp-for="PhoneNumber" class="form-control-custom" placeholder="Nhập số điện thoại" />
+                        <span asp-validation-for="PhoneNumber" class="text-danger"></span>
+                    </div>
+
+                    <div class="form-group">
+                        <label asp-for="ContactEmail">
+                            <i class="fas fa-envelope me-2"></i>Email liên hệ
+                        </label>
+                        <input asp-for="ContactEmail" type="email" class="form-control-custom" placeholder="Nhập email" />
+                        <span asp-validation-for="ContactEmail" class="text-danger"></span>
+                    </div>
+
+                    <div class="form-group">
+                        <label asp-for="Occupation">
+                            <i class="fas fa-briefcase me-2"></i>Nghề nghiệp
+                        </label>
+                        <input asp-for="Occupation" class="form-control-custom" placeholder="Nhập nghề nghiệp" />
+                    </div>
+                </div>
+            </div>
+
+            <div class="profile-section">
+                <h3 class="section-title">
+                    <i class="fas fa-id-badge me-2"></i>Thông tin căn cước / CMND
+                </h3>
+                <div class="form-grid">
+                    <div class="form-group full-width">
+                        <label asp-for="IdentityCardNumber">
+                            <i class="fas fa-credit-card me-2"></i>Số căn cước công dân / CMND *
+                        </label>
+                        <input asp-for="IdentityCardNumber" class="form-control-custom" placeholder="Nhập số căn cước/CMND" />
+                        <span asp-validation-for="IdentityCardNumber" class="text-danger"></span>
+                    </div>
+
+                    <div class="form-group">
+                        <label asp-for="IdentityCardIssueDate">
+                            <i class="fas fa-calendar-check me-2"></i>Ngày cấp
+                        </label>
+                        <input asp-for="IdentityCardIssueDate" type="date" class="form-control-custom" />
+                    </div>
+
+                    <div class="form-group">
+                        <label asp-for="IdentityCardIssuePlace">
+                            <i class="fas fa-map-marker-alt me-2"></i>Nơi cấp
+                        </label>
+                        <input asp-for="IdentityCardIssuePlace" class="form-control-custom" placeholder="Nhập nơi cấp" />
+                    </div>
+
+                    <div class="form-group full-width">
+                        <label>
+                            <i class="fas fa-image me-2"></i>Ảnh căn cước mặt trước
+                        </label>
+                        <input type="file" name="identityCardFrontImage" accept="image/*" class="form-control-custom" />
+                        <small class="form-text">Chọn file ảnh căn cước mặt trước (tối đa 5MB)</small>
+                        @if (!string.IsNullOrEmpty(Model?.IdentityCardFrontImage))
+                        {
+                            <div class="image-preview">
+                                <img src="@Model.IdentityCardFrontImage" alt="Căn cước mặt trước" />
+                            </div>
+                        }
+                    </div>
+
+                    <div class="form-group full-width">
+                        <label>
+                            <i class="fas fa-image me-2"></i>Ảnh căn cước mặt sau
+                        </label>
+                        <input type="file" name="identityCardBackImage" accept="image/*" class="form-control-custom" />
+                        <small class="form-text">Chọn file ảnh căn cước mặt sau (tối đa 5MB)</small>
+                        @if (!string.IsNullOrEmpty(Model?.IdentityCardBackImage))
+                        {
+                            <div class="image-preview">
+                                <img src="@Model.IdentityCardBackImage" alt="Căn cước mặt sau" />
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <div class="profile-section">
+                <h3 class="section-title">
+                    <i class="fas fa-home me-2"></i>Địa chỉ
+                </h3>
+                <div class="form-grid">
+                    <div class="form-group full-width">
+                        <label asp-for="PermanentAddress">
+                            <i class="fas fa-map-pin me-2"></i>Địa chỉ thường trú *
+                        </label>
+                        <textarea asp-for="PermanentAddress" class="form-control-custom" rows="3" placeholder="Nhập địa chỉ thường trú đầy đủ"></textarea>
+                        <span asp-validation-for="PermanentAddress" class="text-danger"></span>
+                    </div>
+
+                    <div class="form-group full-width">
+                        <label asp-for="CurrentAddress">
+                            <i class="fas fa-location-arrow me-2"></i>Địa chỉ hiện tại
+                        </label>
+                        <textarea asp-for="CurrentAddress" class="form-control-custom" rows="3" placeholder="Nhập địa chỉ hiện tại (nếu khác thường trú)"></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <div class="profile-section">
+                <h3 class="section-title">
+                    <i class="fas fa-sticky-note me-2"></i>Ghi chú
+                </h3>
+                <div class="form-group full-width">
+                    <label asp-for="Notes">
+                        <i class="fas fa-comment me-2"></i>Ghi chú thêm
+                    </label>
+                    <textarea asp-for="Notes" class="form-control-custom" rows="4" placeholder="Thông tin bổ sung (nếu có)"></textarea>
+                </div>
+            </div>
+
+            @if (Model != null && !string.IsNullOrEmpty(Model.VerificationStatus))
+            {
+                <div class="verification-status-section">
+                    <h3 class="section-title">
+                        <i class="fas fa-shield-alt me-2"></i>Trạng thái xác nhận
+                    </h3>
+                    <div class="status-badge status-@Model.VerificationStatus.ToLower().Replace(" ", "-")">
+                        @Model.VerificationStatus
+                    </div>
+                    @if (!string.IsNullOrEmpty(Model.VerificationNotes))
+                    {
+                        <p class="verification-notes">
+                            <i class="fas fa-info-circle me-2"></i>@Model.VerificationNotes
+                        </p>
+                    }
+                    @if (Model.VerifiedAt.HasValue)
+                    {
+                        <p class="verification-date">
+                            <i class="fas fa-clock me-2"></i>Xác nhận lúc: @Model.VerifiedAt.Value.ToString("dd/MM/yyyy HH:mm")
+                        </p>
+                    }
+                </div>
+            }
+
+            <div class="form-actions">
+                <button type="submit" class="btn-submit">
+                    <i class="fas fa-save me-2"></i>Lưu thông tin
+                </button>
+                <a asp-controller="Home" asp-action="Index" class="btn-cancel">
+                    <i class="fas fa-times me-2"></i>Hủy
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<style>
+    .user-profile-page {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 2rem 1.5rem;
+    }
+
+    .profile-header {
+        text-align: center;
+        margin-bottom: 2.5rem;
+    }
+
+    .page-title {
+        font-size: 2.5rem;
+        font-weight: 700;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        margin-bottom: 0.5rem;
+        font-family: 'Poppins', sans-serif;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .page-subtitle {
+        font-size: 1.1rem;
+        color: #6c757d;
+    }
+
+    .alert-success-custom {
+        background: linear-gradient(135deg, #4caf50 0%, #45a049 100%);
+        color: white;
+        padding: 1rem 1.5rem;
+        border-radius: 15px;
+        margin-bottom: 2rem;
+        display: flex;
+        align-items: center;
+        box-shadow: 0 4px 15px rgba(76, 175, 80, 0.3);
+    }
+
+    .profile-container {
+        background: white;
+        border-radius: 20px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        padding: 2.5rem;
+    }
+
+    .profile-section {
+        margin-bottom: 2.5rem;
+        padding-bottom: 2rem;
+        border-bottom: 2px solid #e9ecef;
+    }
+
+    .profile-section:last-of-type {
+        border-bottom: none;
+    }
+
+    .section-title {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: #2c3e50;
+        margin-bottom: 1.5rem;
+        display: flex;
+        align-items: center;
+        font-family: 'Poppins', sans-serif;
+    }
+
+    .section-title i {
+        color: #667eea;
+    }
+
+    .form-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 1.5rem;
+    }
+
+    .form-group {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .form-group.full-width {
+        grid-column: 1 / -1;
+    }
+
+    .form-group label {
+        font-weight: 600;
+        color: #2c3e50;
+        margin-bottom: 0.5rem;
+        display: flex;
+        align-items: center;
+        font-size: 0.95rem;
+    }
+
+    .form-group label i {
+        color: #667eea;
+        margin-right: 0.5rem;
+    }
+
+    .form-control-custom {
+        padding: 12px 16px;
+        border: 2px solid #e9ecef;
+        border-radius: 12px;
+        font-size: 1rem;
+        transition: all 0.3s ease;
+        font-family: 'Inter', sans-serif;
+    }
+
+    .form-control-custom:focus {
+        outline: none;
+        border-color: #667eea;
+        box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.1);
+    }
+
+    .form-control-custom::placeholder {
+        color: #adb5bd;
+    }
+
+    .form-text {
+        font-size: 0.85rem;
+        color: #6c757d;
+        margin-top: 0.5rem;
+    }
+
+    .image-preview {
+        margin-top: 1rem;
+        padding: 1rem;
+        background: #f8f9fa;
+        border-radius: 12px;
+    }
+
+    .image-preview img {
+        max-width: 100%;
+        max-height: 300px;
+        border-radius: 8px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+    }
+
+    .verification-status-section {
+        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+        padding: 1.5rem;
+        border-radius: 15px;
+        margin-bottom: 2rem;
+    }
+
+    .status-badge {
+        display: inline-block;
+        padding: 8px 20px;
+        border-radius: 20px;
+        font-weight: 600;
+        font-size: 1rem;
+        margin-bottom: 1rem;
+        color: white;
+    }
+
+    .status-chờ-xác-nhận,
+    .status-chờ-xác-nhận {
+        background: linear-gradient(135deg, #ffc107 0%, #ff9800 100%);
+    }
+
+    .status-đã-xác-nhận {
+        background: linear-gradient(135deg, #4caf50 0%, #45a049 100%);
+    }
+
+    .status-từ-chối {
+        background: linear-gradient(135deg, #f44336 0%, #d32f2f 100%);
+    }
+
+    .verification-notes,
+    .verification-date {
+        color: #6c757d;
+        font-size: 0.95rem;
+        margin-top: 0.5rem;
+        display: flex;
+        align-items: center;
+    }
+
+    .verification-notes i,
+    .verification-date i {
+        color: #667eea;
+        margin-right: 0.5rem;
+    }
+
+    .form-actions {
+        display: flex;
+        gap: 1rem;
+        justify-content: center;
+        margin-top: 2rem;
+        padding-top: 2rem;
+        border-top: 2px solid #e9ecef;
+    }
+
+    .btn-submit,
+    .btn-cancel {
+        padding: 14px 32px;
+        border-radius: 25px;
+        font-weight: 600;
+        text-decoration: none;
+        border: none;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        display: inline-flex;
+        align-items: center;
+        font-size: 1rem;
+    }
+
+    .btn-submit {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+    }
+
+    .btn-submit:hover {
+        background: linear-gradient(135deg, #5568d3 0%, #6a3d8f 100%);
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(102, 126, 234, 0.5);
+    }
+
+    .btn-cancel {
+        background: white;
+        color: #667eea;
+        border: 2px solid #667eea;
+    }
+
+    .btn-cancel:hover {
+        background: #667eea;
+        color: white;
+        transform: translateY(-2px);
+    }
+
+    @@media (max-width: 768px) {
+        .form-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .profile-container {
+            padding: 1.5rem;
+        }
+
+        .form-actions {
+            flex-direction: column;
+        }
+
+        .btn-submit,
+        .btn-cancel {
+            width: 100%;
+            justify-content: center;
+        }
+    }
+</style>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}
+

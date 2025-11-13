@@ -1,0 +1,591 @@
+@model List<PROJECT_MSI.Models.RentalOrder>
+
+<div class="rental-history-page">
+    <div class="history-header">
+        <h1 class="page-title">
+            <i class="fas fa-history me-3"></i>Lịch sử đơn hàng
+        </h1>
+        <p class="page-subtitle">Xem lại các đơn hàng đã hoàn thành hoặc bị hủy</p>
+    </div>
+
+    <!-- Search Form -->
+    <form method="get" asp-action="FindHistory" class="search-form">
+        <div class="search-wrapper">
+            <i class="fas fa-search search-icon"></i>
+            <input name="keyword" 
+                   class="search-input" 
+                   placeholder="Tìm kiếm theo tên sản phẩm..." />
+            <button type="submit" class="btn-search">
+                <i class="fas fa-search me-2"></i>Tìm kiếm
+            </button>
+        </div>
+    </form>
+
+    @if (Model == null || !Model.Any())
+    {
+        <div class="empty-state">
+            <div class="empty-icon">
+                <i class="fas fa-history"></i>
+            </div>
+            <h3 class="empty-title">Chưa có lịch sử đơn hàng</h3>
+            <p class="empty-text">Bạn chưa có đơn hàng nào đã hoàn thành hoặc bị hủy.</p>
+            <a asp-action="Create" asp-controller="RentalOrder" class="btn-create-empty">
+                <i class="fas fa-plus-circle me-2"></i>Tạo đơn hàng mới
+            </a>
+        </div>
+    }
+    else
+    {
+        var groupedOrders = ViewBag.GroupedOrders as List<PROJECT_MSI.Controllers.GroupedOrderViewModel>;
+        
+        <div class="history-grid">
+            @if (groupedOrders != null && groupedOrders.Any())
+            {
+                @foreach (var group in groupedOrders)
+                {
+                    var groupOrdersList = group.Orders;
+                    var isCartOrder = group.IsCartOrder;
+                    var firstOrder = groupOrdersList.First();
+                    var totalGroupPrice = groupOrdersList.Sum(o => o.TotalPrice);
+                    var firstProductWithImage = groupOrdersList.FirstOrDefault(o => o.Product != null && !string.IsNullOrEmpty(o.Product.ImagePath))?.Product;
+                    
+                    @if (isCartOrder && groupOrdersList != null)
+                    {
+                        // Hiển thị đơn giỏ hàng
+                        <div class="order-card">
+                            <div class="order-card-header">
+                                <div class="order-id-section">
+                                    <i class="fas fa-shopping-cart order-id-icon"></i>
+                                    <span class="order-id">Đơn giỏ hàng (#@string.Join(", #", groupOrdersList.Select(o => o.Id)))</span>
+                                </div>
+                                <span class="status-badge status-@firstOrder.Status.ToLower().Replace(" ", "-")">
+                                    @firstOrder.Status
+                                </span>
+                            </div>
+
+                            <div class="order-product-section">
+                                <div class="product-info">
+                                    <i class="fas fa-shopping-bag product-icon"></i>
+                                    <div class="product-details">
+                                        <div class="product-name">@groupOrdersList.Count sản phẩm trong đơn giỏ hàng</div>
+                                        @if (firstProductWithImage != null)
+                                        {
+                                            <img src="@firstProductWithImage.ImagePath" alt="@firstProductWithImage.Name" class="product-image" />
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="order-details-grid">
+                                <div class="detail-item">
+                                    <div class="detail-icon">
+                                        <i class="fas fa-calendar-alt"></i>
+                                    </div>
+                                    <div class="detail-content">
+                                        <div class="detail-label">Ngày thuê</div>
+                                        <div class="detail-value">@firstOrder.RentalDate.ToString("dd/MM/yyyy")</div>
+                                    </div>
+                                </div>
+                                <div class="detail-item">
+                                    <div class="detail-icon">
+                                        <i class="fas fa-calendar-check"></i>
+                                    </div>
+                                    <div class="detail-content">
+                                        <div class="detail-label">Ngày trả</div>
+                                        <div class="detail-value">@firstOrder.ReturnDate.ToString("dd/MM/yyyy")</div>
+                                    </div>
+                                </div>
+                                <div class="detail-item full-width">
+                                    <div class="detail-icon">
+                                        <i class="fas fa-money-bill-wave"></i>
+                                    </div>
+                                    <div class="detail-content">
+                                        <div class="detail-label">Tổng tiền</div>
+                                        <div class="detail-value price">@totalGroupPrice.ToString("N0") VNĐ</div>
+                                    </div>
+                                </div>
+                                @if (!string.IsNullOrEmpty(firstOrder.Address))
+                                {
+                                    <div class="detail-item full-width">
+                                        <div class="detail-icon">
+                                            <i class="fas fa-map-marker-alt"></i>
+                                        </div>
+                                        <div class="detail-content">
+                                            <div class="detail-label">Địa chỉ</div>
+                                            <div class="detail-value">@firstOrder.Address</div>
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+
+                            <div class="order-footer">
+                                <div class="history-badge">
+                                    <i class="fas fa-clock me-2"></i>
+                                    @if (firstOrder.Status == "Đã duyệt" || firstOrder.Status == "Approved")
+                                    {
+                                        <span>Đơn hàng thành công</span>
+                                    }
+                                    else
+                                    {
+                                        <span>Đơn hàng đã hủy</span>
+                                    }
+                                </div>
+                                @if (firstOrder.Status == "Đã hủy" || firstOrder.Status == "Canceled")
+                                {
+                                    <a asp-controller="Product" asp-action="Index" class="btn-reorder">
+                                        <i class="fas fa-redo me-2"></i>Đặt lại
+                                    </a>
+                                }
+                            </div>
+                        </div>
+                    }
+                    else
+                    {
+                        // Hiển thị đơn hàng đặt trực tiếp
+                        @foreach (var order in groupOrdersList)
+                        {
+                            <div class="order-card">
+                                <div class="order-card-header">
+                                    <div class="order-id-section">
+                                        <i class="fas fa-hashtag order-id-icon"></i>
+                                        <span class="order-id">Đơn #@order.Id</span>
+                                    </div>
+                                    <span class="status-badge status-@order.Status.ToLower().Replace(" ", "-")">
+                                        @order.Status
+                                    </span>
+                                </div>
+
+                                <div class="order-product-section">
+                                    <div class="product-info">
+                                        <i class="fas fa-tshirt product-icon"></i>
+                                        <div class="product-details">
+                                            <div class="product-name">@(order.Product?.Name ?? "N/A")</div>
+                                            @if (order.Product != null && !string.IsNullOrEmpty(order.Product.ImagePath))
+                                            {
+                                                <img src="@order.Product.ImagePath" alt="@order.Product.Name" class="product-image" />
+                                            }
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="order-details-grid">
+                                    <div class="detail-item">
+                                        <div class="detail-icon">
+                                            <i class="fas fa-calendar-alt"></i>
+                                        </div>
+                                        <div class="detail-content">
+                                            <div class="detail-label">Ngày thuê</div>
+                                            <div class="detail-value">@order.RentalDate.ToString("dd/MM/yyyy")</div>
+                                        </div>
+                                    </div>
+                                    <div class="detail-item">
+                                        <div class="detail-icon">
+                                            <i class="fas fa-calendar-check"></i>
+                                        </div>
+                                        <div class="detail-content">
+                                            <div class="detail-label">Ngày trả</div>
+                                            <div class="detail-value">@order.ReturnDate.ToString("dd/MM/yyyy")</div>
+                                        </div>
+                                    </div>
+                                    <div class="detail-item full-width">
+                                        <div class="detail-icon">
+                                            <i class="fas fa-money-bill-wave"></i>
+                                        </div>
+                                        <div class="detail-content">
+                                            <div class="detail-label">Tổng tiền</div>
+                                            <div class="detail-value price">@order.TotalPrice.ToString("N0") VND</div>
+                                        </div>
+                                    </div>
+                                    @if (!string.IsNullOrEmpty(order.Address))
+                                    {
+                                        <div class="detail-item full-width">
+                                            <div class="detail-icon">
+                                                <i class="fas fa-map-marker-alt"></i>
+                                            </div>
+                                            <div class="detail-content">
+                                                <div class="detail-label">Địa chỉ</div>
+                                                <div class="detail-value">@order.Address</div>
+                                            </div>
+                                        </div>
+                                    }
+                                </div>
+
+                                <div class="order-footer">
+                                    <div class="history-badge">
+                                        <i class="fas fa-clock me-2"></i>
+                                        @if (order.Status == "Đã duyệt" || order.Status == "Approved")
+                                        {
+                                            <span>Đơn hàng thành công</span>
+                                        }
+                                        else
+                                        {
+                                            <span>Đơn hàng đã hủy</span>
+                                        }
+                                    </div>
+                                    @if (order.Status == "Đã hủy" || order.Status == "Canceled")
+                                    {
+                                        <a asp-controller="Product" asp-action="Details" asp-route-id="@order.ProductId" class="btn-reorder">
+                                            <i class="fas fa-redo me-2"></i>Đặt lại
+                                        </a>
+                                    }
+                                </div>
+                            </div>
+                        }
+                    }
+                }
+            }
+        </div>
+    }
+</div>
+
+<style>
+    .rental-history-page {
+        max-width: 1400px;
+        margin: 0 auto;
+        padding: 2rem 1.5rem;
+    }
+
+    .history-header {
+        margin-bottom: 2.5rem;
+        text-align: center;
+    }
+
+    .page-title {
+        font-size: 2.5rem;
+        font-weight: 700;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        margin-bottom: 0.5rem;
+        font-family: 'Poppins', sans-serif;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .page-title i {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+
+    .page-subtitle {
+        font-size: 1.1rem;
+        color: #6c757d;
+    }
+
+    .search-form {
+        margin-bottom: 2rem;
+    }
+
+    .search-wrapper {
+        display: flex;
+        align-items: center;
+        max-width: 600px;
+        margin: 0 auto;
+        background: white;
+        border-radius: 25px;
+        padding: 0.5rem;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+    }
+
+    .search-icon {
+        color: #667eea;
+        padding: 0 1rem;
+        font-size: 1.1rem;
+    }
+
+    .search-input {
+        flex: 1;
+        border: none;
+        outline: none;
+        padding: 0.75rem;
+        font-size: 1rem;
+        color: #2c3e50;
+    }
+
+    .search-input::placeholder {
+        color: #adb5bd;
+    }
+
+    .btn-search {
+        padding: 10px 24px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border: none;
+        border-radius: 20px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+
+    .btn-search:hover {
+        background: linear-gradient(135deg, #5568d3 0%, #6a3d8f 100%);
+        transform: translateY(-1px);
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 4rem 2rem;
+        background: white;
+        border-radius: 20px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+    }
+
+    .empty-icon {
+        font-size: 5rem;
+        color: #667eea;
+        margin-bottom: 1.5rem;
+        opacity: 0.6;
+    }
+
+    .empty-title {
+        font-size: 1.8rem;
+        font-weight: 700;
+        color: #2c3e50;
+        margin-bottom: 0.5rem;
+    }
+
+    .empty-text {
+        color: #6c757d;
+        margin-bottom: 2rem;
+        font-size: 1.1rem;
+    }
+
+    .btn-create-empty {
+        display: inline-flex;
+        align-items: center;
+        padding: 12px 28px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        text-decoration: none;
+        border-radius: 25px;
+        font-weight: 600;
+        transition: all 0.3s ease;
+    }
+
+    .btn-create-empty:hover {
+        background: linear-gradient(135deg, #5568d3 0%, #6a3d8f 100%);
+        transform: translateY(-2px);
+        color: white;
+    }
+
+    .history-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+        gap: 2rem;
+    }
+
+    .order-card {
+        background: white;
+        border-radius: 20px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        overflow: hidden;
+        transition: all 0.3s ease;
+    }
+
+    .order-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 15px 40px rgba(102, 126, 234, 0.2);
+    }
+
+    .order-card-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        padding: 1.5rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .order-id-section {
+        display: flex;
+        align-items: center;
+        color: white;
+    }
+
+    .order-id-icon {
+        margin-right: 0.5rem;
+        font-size: 1.2rem;
+    }
+
+    .order-id {
+        font-size: 1.2rem;
+        font-weight: 700;
+    }
+
+    .status-badge {
+        padding: 6px 16px;
+        border-radius: 20px;
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: white;
+    }
+
+    .status-chờ-xác-nhận {
+        background: linear-gradient(135deg, #ffc107 0%, #ff9800 100%);
+    }
+
+    .status-approved,
+    .status-đã-duyệt {
+        background: linear-gradient(135deg, #4caf50 0%, #45a049 100%);
+    }
+
+    .status-canceled,
+    .status-đã-hủy {
+        background: linear-gradient(135deg, #f44336 0%, #d32f2f 100%);
+    }
+
+    .order-product-section {
+        padding: 1.5rem;
+        border-bottom: 1px solid #e9ecef;
+    }
+
+    .product-info {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    .product-icon {
+        font-size: 2rem;
+        color: #667eea;
+    }
+
+    .product-details {
+        flex: 1;
+    }
+
+    .product-name {
+        font-size: 1.2rem;
+        font-weight: 600;
+        color: #2c3e50;
+        margin-bottom: 0.5rem;
+    }
+
+    .product-image {
+        width: 60px;
+        height: 60px;
+        object-fit: cover;
+        border-radius: 10px;
+        border: 2px solid #e9ecef;
+    }
+
+    .order-details-grid {
+        padding: 1.5rem;
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 1rem;
+    }
+
+    .detail-item {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.75rem;
+        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+        border-radius: 12px;
+    }
+
+    .detail-item.full-width {
+        grid-column: 1 / -1;
+    }
+
+    .detail-icon {
+        width: 40px;
+        height: 40px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 1.1rem;
+        flex-shrink: 0;
+    }
+
+    .detail-content {
+        flex: 1;
+    }
+
+    .detail-label {
+        font-size: 0.85rem;
+        color: #6c757d;
+        margin-bottom: 0.3rem;
+    }
+
+    .detail-value {
+        font-size: 1rem;
+        font-weight: 600;
+        color: #2c3e50;
+    }
+
+    .detail-value.price {
+        font-size: 1.2rem;
+        color: #667eea;
+    }
+
+    .order-footer {
+        padding: 1.5rem;
+        background: #f8f9fa;
+        border-top: 1px solid #e9ecef;
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+    }
+
+    .history-badge {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0.75rem;
+        background: linear-gradient(135deg, #6c757d 0%, #5c636a 100%);
+        color: white;
+        border-radius: 15px;
+        font-weight: 600;
+    }
+
+    .btn-reorder {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0.75rem;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        text-decoration: none;
+        border-radius: 15px;
+        font-weight: 600;
+        transition: all 0.3s ease;
+    }
+
+    .btn-reorder:hover {
+        background: linear-gradient(135deg, #5568d3 0%, #6a3d8f 100%);
+        transform: translateY(-2px);
+        color: white;
+    }
+
+    @@media (max-width: 768px) {
+        .history-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .order-details-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .search-wrapper {
+            flex-direction: column;
+            padding: 1rem;
+        }
+
+        .search-input {
+            width: 100%;
+            margin-bottom: 0.5rem;
+        }
+
+        .btn-search {
+            width: 100%;
+        }
+    }
+</style>

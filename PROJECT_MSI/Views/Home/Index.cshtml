@@ -1,8 +1,855 @@
 ﻿@{
-    ViewData["Title"] = "Home Page";
+    ViewData["Title"] = "Home";
+    var categories = ViewBag.Categories;
+    var products = ViewBag.LatestProducts;
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome To MSI</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
-</div>
+<!-- Enhanced Hero Section -->
+<section class="hero-section">
+    <div class="hero-slideshow">
+        <div class="hero-slide active" style="background-image: linear-gradient(135deg, rgba(155, 81, 224, 0.6), rgba(255, 171, 145, 0.6)), url('https://sm.ign.com/ign_latam/gallery/m/my-hero-ac/my-hero-academia-cosplay-at-anime-expo-2018_unju.jpg');"></div>
+        <div class="hero-slide" style="background-image: linear-gradient(135deg, rgba(81, 45, 168, 0.55), rgba(186, 104, 200, 0.55)), url('https://soranews24.com/wp-content/uploads/sites/3/2020/01/japan-cosplay-winter-comiket-japanese-cosplayers-costumes-anime-manga-video-games-c97-photos-tokyo-convention-day-4-a-top.jpg');"></div>
+        <div class="hero-slide" style="background-image: linear-gradient(135deg, rgba(79, 195, 247, 0.6), rgba(255, 138, 128, 0.6)), url('https://media.thegameexpo.com/2022/12/TheGamingExpo_137_edits-scaled.jpg');"></div>
+    </div>
+
+    <div class="hero-content">
+        <div class="container text-center">
+            <div class="hero-text">
+                <h1 class="hero-title">
+                    <span class="title-line">Welcome to</span>
+                    <span class="title-highlight">Seira's Room</span>
+                </h1>
+                <p class="hero-subtitle">
+                    Premium cosplay collection — Transform into your favorite character with authentic, high-quality costumes
+                </p>
+
+                <div class="hero-buttons mt-4">
+                    <a class="btn hero-btn-primary btn-lg me-3" asp-controller="Product" asp-action="Index">
+                        <i class="fas fa-search me-2"></i> Explore Collection
+                    </a>
+                    <a class="btn hero-btn-outline btn-lg" asp-controller="Search" asp-action="Index">
+                        <i class="fas fa-magic me-2"></i> Advanced Search
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="hero-scroll-indicator">
+        <div class="scroll-arrow">
+            <i class="fas fa-chevron-down"></i>
+        </div>
+    </div>
+</section>
+
+
+<!-- Enhanced Featured Categories -->
+<section class="categories-section py-5">
+    <div class="container">
+        <div class="section-header text-center mb-5">
+            <h2 class="section-title">
+                <i class="fas fa-star me-3"></i>Featured Categories
+            </h2>
+            <p class="section-subtitle">Discover our premium cosplay collections</p>
+        </div>
+        <div class="row g-4">
+            @foreach (var category in categories)
+            {
+                <div class="col-lg-3 col-md-4 col-sm-6">
+                    <div class="category-card">
+                        <div class="category-image">
+                            @if (!string.IsNullOrEmpty(category.ImagePath))
+                            {
+                                <img src="@category.ImagePath" alt="@category.Name" class="img-fluid" />
+                            }
+                            else
+                            {
+                                <div class="category-placeholder">
+                                    <i class="fas fa-image"></i>
+                                </div>
+                            }
+                            <div class="category-overlay">
+                                <div class="category-info">
+                                    <h5 class="category-name">@category.Name</h5>
+                                    <p class="category-count">@(category.Products?.Count ?? 0) items</p>
+                                    <a asp-controller="Product" asp-action="ByCategory" asp-route-id="@category.Id" class="btn btn-category">
+                                        <i class="fas fa-arrow-right me-2"></i>Explore
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</section>
+
+<!-- Enhanced Latest Products -->
+<section class="products-section py-5">
+    <div class="container">
+        <div class="section-header text-center mb-5">
+            <h2 class="section-title">
+                <i class="fas fa-sparkles me-3"></i>Latest Arrivals
+            </h2>
+            <p class="section-subtitle">Fresh additions to our premium collection</p>
+        </div>
+        <div class="row g-4">
+            @foreach (var product in products)
+            {
+                <div class="col-lg-4 col-md-6">
+                    <div class="product-card">
+                        <div class="product-image">
+                            <img src="@product.ImagePath" alt="@product.Name" class="img-fluid" />
+                            <div class="product-badge">
+                                <span class="badge-new">New</span>
+                            </div>
+                            <div class="product-actions">
+                                <a asp-controller="Product" asp-action="Details" asp-route-id="@product.Id" class="btn-action" title="Quick View">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+                                <a asp-controller="RentalOrder" asp-action="Create" asp-route-productId="@product.Id" class="btn-action" title="Rent Now">
+                                    <i class="fas fa-shopping-cart"></i>
+                                </a>
+                            </div>
+                        </div>
+                        <div class="product-content">
+                            <div class="product-category">@(product.Category?.Name ?? "Unclassified")</div>
+                            <h5 class="product-name">@product.Name</h5>
+                            <p class="product-description">@(product.Description?.Length > 80 ? product.Description.Substring(0, 80) + "..." : product.Description)</p>
+                            <div class="product-footer">
+                                <div class="product-price">
+                                    <span class="price-amount">@product.PricePerDay.ToString("N0")</span>
+                                    <span class="price-currency">VND</span>
+                                    <span class="price-period">/day</span>
+                                </div>
+                                <a asp-controller="RentalOrder" asp-action="Create" asp-route-productId="@product.Id" class="btn btn-rent">
+                                    <i class="fas fa-calendar-alt me-2"></i>Rent Now
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+        <div class="text-center mt-5">
+            <a asp-controller="Product" asp-action="Index" class="btn btn-outline-primary btn-lg">
+                <i class="fas fa-th-large me-2"></i>View All Products
+            </a>
+        </div>
+    </div>
+</section>
+
+<!-- Enhanced Customer Reviews -->
+<section class="reviews-section py-5">
+    <div class="container">
+        <div class="section-header text-center mb-5">
+            <h2 class="section-title">
+                <i class="fas fa-heart me-3"></i>What Our Customers Say
+            </h2>
+            <p class="section-subtitle">Real experiences from our cosplay community</p>
+        </div>
+        <div class="row g-4">
+            <div class="col-lg-4 col-md-6">
+                <div class="review-card">
+                    <div class="review-header">
+                        <div class="reviewer-avatar">
+                            <img src="https://scontent.fsgn5-3.fna.fbcdn.net/v/t39.30808-6/554099675_122240088848141222_1007001197559520542_n.png?_nc_cat=104&ccb=1-7&_nc_sid=cc71e4&_nc_ohc=doC3N5QVt18Q7kNvwGnjZ2P&_nc_oc=AdkIc6VyL1r-XNUN-L1EucLxezJUkAqZ2oVpjF-uHRgx0TUftcQAJe4qjbGe11vJrV8&_nc_zt=23&_nc_ht=scontent.fsgn5-3.fna&_nc_gid=dv5ThbIF7rIAa2CEN_qvaA&oh=00_AffZNhXVbYURst-7J2MKwZdKoUZZYMDL_J9OmLPfccM8JA&oe=690A949D" alt="An Nguyen" class="img-fluid" />
+                        </div>
+                        <div class="reviewer-info">
+                            <h6 class="reviewer-name">An Nguyen</h6>
+                            <div class="review-rating">
+                                <i class="fas fa-star"></i>
+                                <i class="fas fa-star"></i>
+                                <i class="fas fa-star"></i>
+                                <i class="fas fa-star"></i>
+                                <i class="fas fa-star"></i>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="review-content">
+                        <p>"Amazing service! The cosplay items are like new and the quality is outstanding. Perfect for my convention needs!"</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-4 col-md-6">
+                <div class="review-card">
+                    <div class="review-header">
+                        <div class="reviewer-avatar">
+                            <img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?ixlib=rb-4.0.3&auto=format&fit=crop&w=150&q=80" alt="Bao Tran" class="img-fluid" />
+                        </div>
+                        <div class="reviewer-info">
+                            <h6 class="reviewer-name">Bao Tran</h6>
+                            <div class="review-rating">
+                                <i class="fas fa-star"></i>
+                                <i class="fas fa-star"></i>
+                                <i class="fas fa-star"></i>
+                                <i class="fas fa-star"></i>
+                                <i class="fas fa-star"></i>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="review-content">
+                        <p>"Fast delivery and excellent customer service. The costumes arrived exactly as described. Highly recommended!"</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-4 col-md-6">
+                <div class="review-card">
+                    <div class="review-header">
+                        <div class="reviewer-avatar">
+                            <img src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?ixlib=rb-4.0.3&auto=format&fit=crop&w=150&q=80" alt="Minh Khoa" class="img-fluid" />
+                        </div>
+                        <div class="reviewer-info">
+                            <h6 class="reviewer-name">Minh Khoa</h6>
+                            <div class="review-rating">
+                                <i class="fas fa-star"></i>
+                                <i class="fas fa-star"></i>
+                                <i class="fas fa-star"></i>
+                                <i class="fas fa-star"></i>
+                                <i class="fas fa-star"></i>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="review-content">
+                        <p>"Friendly staff and reasonable prices. The variety of costumes is impressive. Will definitely rent again!"</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Enhanced Call to Action -->
+<section class="cta-section py-5">
+    <div class="container">
+        <div class="cta-content text-center">
+            <h2 class="cta-title">Ready to Transform?</h2>
+            <p class="cta-subtitle">Join thousands of cosplayers who trust Seira's Room for their costume needs</p>
+            <div class="cta-buttons">
+                <a asp-controller="Product" asp-action="Index" class="btn btn-primary btn-lg me-3">
+                    <i class="fas fa-rocket me-2"></i>Start Exploring
+                </a>
+                <a asp-controller="Search" asp-action="Index" class="btn btn-outline-light btn-lg">
+                    <i class="fas fa-search me-2"></i>Find Your Style
+                </a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Enhanced CSS -->
+<style>
+    /* Hero section base */
+    .hero-section {
+        position: relative;
+        height: 100vh;
+        overflow: hidden;
+        color: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .hero-slideshow {
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        top: 0;
+        left: 0;
+    }
+
+    .hero-slide {
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        background-size: cover;
+        background-position: center;
+        opacity: 0;
+        transition: opacity 1.2s ease-in-out;
+    }
+
+        .hero-slide.active {
+            opacity: 1;
+        }
+
+    .hero-content {
+        position: relative;
+        z-index: 2;
+        text-align: center;
+        padding: 0 15px;
+    }
+
+    .hero-title {
+        font-size: 3rem;
+        font-weight: 700;
+        line-height: 1.2;
+        color: #fff;
+    }
+
+    .title-highlight {
+        display: block;
+        font-size: 4rem;
+        background: linear-gradient(90deg, #f48fb1, #ba68c8, #64b5f6);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        font-weight: 800;
+    }
+
+    .hero-subtitle {
+        font-size: 1.2rem;
+        color: #f0f0f0;
+        max-width: 700px;
+        margin: 20px auto;
+    }
+
+    /* Buttons */
+    .hero-btn-primary {
+        background: linear-gradient(90deg, #ba68c8, #64b5f6);
+        border: none;
+        border-radius: 50px;
+        padding: 12px 28px;
+        box-shadow: 0 4px 12px rgba(100, 181, 246, 0.4);
+        color: white;
+        font-weight: 600;
+        transition: all 0.3s ease;
+    }
+
+        .hero-btn-primary:hover {
+            background: linear-gradient(90deg, #ab47bc, #42a5f5);
+            box-shadow: 0 6px 16px rgba(66, 165, 245, 0.5);
+            transform: translateY(-2px);
+        }
+
+    .hero-btn-outline {
+        border: 2px solid #ffffffcc;
+        color: #fff;
+        border-radius: 50px;
+        padding: 12px 28px;
+        background: transparent;
+        font-weight: 600;
+        transition: all 0.3s ease;
+    }
+
+        .hero-btn-outline:hover {
+            background: rgba(255, 255, 255, 0.15);
+            border-color: #fff;
+            transform: translateY(-2px);
+        }
+
+    /* Scroll Indicator */
+    .hero-scroll-indicator {
+        position: absolute;
+        bottom: 25px;
+        width: 100%;
+        text-align: center;
+    }
+
+    .scroll-arrow {
+        color: #fff;
+        font-size: 1.5rem;
+        animation: bounce 1.8s infinite;
+    }
+
+    @@keyframes bounce {
+        0%, 100%
+
+    {
+        transform: translateY(0);
+    }
+
+    50% {
+        transform: translateY(10px);
+    }
+
+    }
+
+    /* Section Headers */
+    .section-header {
+        margin-bottom: 3rem;
+    }
+
+    .section-title {
+        font-size: 2.5rem;
+        font-weight: 700;
+        color: #2c3e50;
+        margin-bottom: 1rem;
+    }
+
+    .section-subtitle {
+        font-size: 1.1rem;
+        color: #6c757d;
+        max-width: 600px;
+        margin: 0 auto;
+    }
+
+    /* Categories Section */
+    .categories-section {
+        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+    }
+
+    .category-card {
+        position: relative;
+        border-radius: 20px;
+        overflow: hidden;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        transition: all 0.3s ease;
+        height: 300px;
+    }
+
+    .category-card:hover {
+        transform: translateY(-10px);
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+    }
+
+    .category-image {
+        position: relative;
+        height: 100%;
+        overflow: hidden;
+    }
+
+    .category-image img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform 0.3s ease;
+    }
+
+    .category-card:hover .category-image img {
+        transform: scale(1.1);
+    }
+
+    .category-placeholder {
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: linear-gradient(135deg, #ff4081, #f50057);
+        color: white;
+        font-size: 3rem;
+    }
+
+    .category-overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(135deg, rgba(255, 64, 129, 0.9), rgba(245, 0, 87, 0.9));
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        opacity: 0;
+        transition: opacity 0.3s ease;
+    }
+
+    .category-card:hover .category-overlay {
+        opacity: 1;
+    }
+
+    .category-info {
+        text-align: center;
+        color: white;
+    }
+
+    .category-name {
+        font-size: 1.5rem;
+        font-weight: 700;
+        margin-bottom: 0.5rem;
+    }
+
+    .category-count {
+        font-size: 1rem;
+        opacity: 0.9;
+        margin-bottom: 1.5rem;
+    }
+
+    .btn-category {
+        background: white;
+        color: #ff4081;
+        border: none;
+        padding: 10px 25px;
+        border-radius: 25px;
+        font-weight: 600;
+        text-decoration: none;
+        transition: all 0.3s ease;
+    }
+
+    .btn-category:hover {
+        background: #f8f9fa;
+        color: #f50057;
+        transform: translateY(-2px);
+    }
+
+    /* Products Section */
+    .products-section {
+        background: white;
+    }
+
+    .product-card {
+        background: white;
+        border-radius: 20px;
+        overflow: hidden;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        transition: all 0.3s ease;
+        height: 100%;
+    }
+
+    .product-card:hover {
+        transform: translateY(-10px);
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+    }
+
+    .product-image {
+        position: relative;
+        height: 250px;
+        overflow: hidden;
+    }
+
+    .product-image img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform 0.3s ease;
+    }
+
+    .product-card:hover .product-image img {
+        transform: scale(1.05);
+    }
+
+    .product-badge {
+        position: absolute;
+        top: 15px;
+        right: 15px;
+        z-index: 2;
+    }
+
+    .badge-new {
+        background: linear-gradient(45deg, #ff4081, #f50057);
+        color: white;
+        padding: 5px 15px;
+        border-radius: 20px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        text-transform: uppercase;
+    }
+
+    .product-actions {
+        position: absolute;
+        top: 15px;
+        left: 15px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        opacity: 0;
+        transition: opacity 0.3s ease;
+    }
+
+    .product-card:hover .product-actions {
+        opacity: 1;
+    }
+
+    .btn-action {
+        width: 40px;
+        height: 40px;
+        background: white;
+        border: none;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #ff4081;
+        text-decoration: none;
+        transition: all 0.3s ease;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+    }
+
+    .btn-action:hover {
+        background: #ff4081;
+        color: white;
+        transform: scale(1.1);
+    }
+
+    .product-content {
+        padding: 1.5rem;
+    }
+
+    .product-category {
+        font-size: 0.8rem;
+        color: #ff4081;
+        font-weight: 600;
+        text-transform: uppercase;
+        margin-bottom: 0.5rem;
+    }
+
+    .product-name {
+        font-size: 1.2rem;
+        font-weight: 700;
+        color: #2c3e50;
+        margin-bottom: 0.5rem;
+    }
+
+    .product-description {
+        color: #6c757d;
+        font-size: 0.9rem;
+        margin-bottom: 1rem;
+        line-height: 1.5;
+    }
+
+    .product-footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .product-price {
+        display: flex;
+        align-items: baseline;
+        gap: 5px;
+    }
+
+    .price-amount {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: #ff4081;
+    }
+
+    .price-currency {
+        font-size: 1rem;
+        color: #6c757d;
+    }
+
+    .price-period {
+        font-size: 0.8rem;
+        color: #6c757d;
+    }
+
+    .btn-rent {
+        background: linear-gradient(45deg, #ff4081, #f50057);
+        color: white;
+        border: none;
+        padding: 8px 20px;
+        border-radius: 25px;
+        font-weight: 600;
+        text-decoration: none;
+        transition: all 0.3s ease;
+    }
+
+    .btn-rent:hover {
+        background: linear-gradient(45deg, #f50057, #c2185b);
+        color: white;
+        transform: translateY(-2px);
+    }
+
+    /* Reviews Section */
+    .reviews-section {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+    }
+
+    .reviews-section .section-title {
+        color: white;
+    }
+
+    .reviews-section .section-subtitle {
+        color: rgba(255, 255, 255, 0.8);
+    }
+
+    .review-card {
+        background: rgba(255, 255, 255, 0.1);
+        backdrop-filter: blur(10px);
+        border-radius: 20px;
+        padding: 2rem;
+        height: 100%;
+        transition: all 0.3s ease;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .review-card:hover {
+        transform: translateY(-5px);
+        background: rgba(255, 255, 255, 0.15);
+    }
+
+    .review-header {
+        display: flex;
+        align-items: center;
+        margin-bottom: 1.5rem;
+    }
+
+    .reviewer-avatar {
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        overflow: hidden;
+        margin-right: 1rem;
+        border: 3px solid rgba(255, 255, 255, 0.3);
+    }
+
+    .reviewer-avatar img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .reviewer-name {
+        font-size: 1.1rem;
+        font-weight: 600;
+        margin-bottom: 0.5rem;
+    }
+
+    .review-rating {
+        color: #ffd700;
+    }
+
+    .review-content p {
+        font-style: italic;
+        line-height: 1.6;
+        margin: 0;
+    }
+
+    /* CTA Section */
+    .cta-section {
+        background: linear-gradient(135deg, #ff4081, #f50057);
+        color: white;
+    }
+
+    .cta-title {
+        font-size: 3rem;
+        font-weight: 700;
+        margin-bottom: 1rem;
+    }
+
+    .cta-subtitle {
+        font-size: 1.2rem;
+        margin-bottom: 2rem;
+        opacity: 0.9;
+    }
+
+    .cta-buttons {
+        display: flex;
+        gap: 1rem;
+        justify-content: center;
+        flex-wrap: wrap;
+    }
+
+    /* Animations */
+    @@keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    @@keyframes bounce {
+        0%, 20%, 50%, 80%, 100% {
+            transform: translateX(-50%) translateY(0);
+        }
+        40% {
+            transform: translateX(-50%) translateY(-10px);
+        }
+        60% {
+            transform: translateX(-50%) translateY(-5px);
+        }
+    }
+
+    /* Responsive Design */
+    @@media (max-width: 768px) {
+        .hero-title {
+            font-size: 2.5rem;
+        }
+
+        .title-line {
+            font-size: 1.8rem;
+        }
+
+        .hero-subtitle {
+            font-size: 1.1rem;
+        }
+
+        .hero-buttons {
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .section-title {
+            font-size: 2rem;
+        }
+
+        .category-card,
+        .product-card {
+            margin-bottom: 2rem;
+        }
+
+        .cta-title {
+            font-size: 2rem;
+        }
+
+        .cta-buttons {
+            flex-direction: column;
+            align-items: center;
+        }
+    }
+</style>
+
+<!-- Enhanced JavaScript -->
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Hero slideshow
+        const slides = document.querySelectorAll('.hero-slide');
+        let currentSlide = 0;
+
+        function showSlide(index) {
+            slides.forEach((slide, i) => {
+                slide.classList.toggle('active', i === index);
+            });
+        }
+
+        function nextSlide() {
+            currentSlide = (currentSlide + 1) % slides.length;
+            showSlide(currentSlide);
+        }
+
+        // Initialize first slide
+        showSlide(currentSlide);
+
+        // Auto-advance slides
+        setInterval(nextSlide, 5000);
+
+        // Smooth scroll for scroll indicator
+        const scrollIndicator = document.querySelector('.hero-scroll-indicator');
+        if (scrollIndicator) {
+            scrollIndicator.addEventListener('click', function() {
+                document.querySelector('.categories-section').scrollIntoView({
+                    behavior: 'smooth'
+                });
+            });
+        }
+
+        // Animate elements on scroll
+        const observerOptions = {
+            threshold: 0.1,
+            rootMargin: '0px 0px -50px 0px'
+        };
+
+        const observer = new IntersectionObserver(function(entries) {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.style.opacity = '1';
+                    entry.target.style.transform = 'translateY(0)';
+                }
+            });
+        }, observerOptions);
+
+        // Observe all cards for animation
+        document.querySelectorAll('.category-card, .product-card, .review-card').forEach(card => {
+            card.style.opacity = '0';
+            card.style.transform = 'translateY(30px)';
+            card.style.transition = 'opacity 0.6s ease, transform 0.6s ease';
+            observer.observe(card);
+        });
+    });
+</script>

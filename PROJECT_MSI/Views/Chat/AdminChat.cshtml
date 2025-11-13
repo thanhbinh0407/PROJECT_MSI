@@ -1,0 +1,366 @@
+@{
+    ViewData["Title"] = "Chat với Người dùng";
+    var targetUser = ViewBag.TargetUser as PROJECT_MSI.Models.ApplicationUser;
+    var messages = ViewBag.Messages as List<PROJECT_MSI.Models.ChatMessage> ?? new List<PROJECT_MSI.Models.ChatMessage>();
+}
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
+<div class="chat-container">
+    <div class="chat-header">
+        <div class="chat-header-info">
+            <a asp-action="Admin" class="back-btn">
+                <i class="fas fa-arrow-left"></i>
+            </a>
+            <div class="user-avatar">
+                <i class="fas fa-user"></i>
+            </div>
+            <div class="user-info">
+                <h3>@targetUser?.UserName</h3>
+                <p class="user-email">@targetUser?.Email</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="chat-messages" id="chatMessages">
+        @if (messages.Any())
+        {
+            @foreach (var msg in messages)
+            {
+                var isAdmin = msg.SenderId == User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+                <div class="message @(isAdmin ? "message-sent" : "message-received")" data-message-id="@msg.Id">
+                    <div class="message-content">
+                        <div class="message-text">@msg.Message</div>
+                        <div class="message-time">@msg.SentAt.ToString("HH:mm dd/MM/yyyy")</div>
+                    </div>
+                </div>
+            }
+        }
+        else
+        {
+            <div class="empty-chat">
+                <i class="fas fa-comments"></i>
+                <p>Chưa có tin nhắn nào. Hãy bắt đầu cuộc trò chuyện!</p>
+            </div>
+        }
+    </div>
+
+    <div class="chat-input-container">
+        <form id="chatForm" class="chat-form">
+            <input type="hidden" id="userId" value="@targetUser?.Id" />
+            <input type="text" id="messageInput" class="chat-input" placeholder="Nhập tin nhắn của bạn..." autocomplete="off" />
+            <button type="submit" class="chat-send-btn">
+                <i class="fas fa-paper-plane"></i>
+            </button>
+        </form>
+    </div>
+</div>
+
+<style>
+    .chat-container {
+        max-width: 800px;
+        margin: 2rem auto;
+        background: white;
+        border-radius: 20px;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+        display: flex;
+        flex-direction: column;
+        height: calc(100vh - 200px);
+        min-height: 600px;
+    }
+
+    .chat-header {
+        padding: 1.5rem;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 20px 20px 0 0;
+        color: white;
+    }
+
+    .chat-header-info {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    .back-btn {
+        width: 40px;
+        height: 40px;
+        background: rgba(255, 255, 255, 0.2);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        text-decoration: none;
+        transition: all 0.3s ease;
+    }
+
+    .back-btn:hover {
+        background: rgba(255, 255, 255, 0.3);
+        transform: translateX(-3px);
+    }
+
+    .user-avatar {
+        width: 50px;
+        height: 50px;
+        background: rgba(255, 255, 255, 0.2);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+    }
+
+    .user-info h3 {
+        margin: 0;
+        font-size: 1.3rem;
+        font-weight: 700;
+    }
+
+    .user-email {
+        margin: 0.25rem 0 0 0;
+        font-size: 0.9rem;
+        opacity: 0.9;
+    }
+
+    .chat-messages {
+        flex: 1;
+        overflow-y: auto;
+        padding: 1.5rem;
+        background: #f5f7fa;
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+    }
+
+    .message {
+        display: flex;
+        max-width: 70%;
+        animation: slideIn 0.3s ease;
+    }
+
+    @@keyframes slideIn {
+        from {
+            opacity: 0;
+            transform: translateY(10px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .message-sent {
+        align-self: flex-end;
+    }
+
+    .message-received {
+        align-self: flex-start;
+    }
+
+    .message-content {
+        padding: 0.75rem 1rem;
+        border-radius: 18px;
+        position: relative;
+    }
+
+    .message-sent .message-content {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border-bottom-right-radius: 4px;
+    }
+
+    .message-received .message-content {
+        background: white;
+        color: #2c3e50;
+        border-bottom-left-radius: 4px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    .message-text {
+        margin-bottom: 0.25rem;
+        word-wrap: break-word;
+    }
+
+    .message-time {
+        font-size: 0.75rem;
+        opacity: 0.7;
+    }
+
+    .empty-chat {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        height: 100%;
+        color: #9ca3af;
+        text-align: center;
+    }
+
+    .empty-chat i {
+        font-size: 4rem;
+        margin-bottom: 1rem;
+        opacity: 0.5;
+    }
+
+    .chat-input-container {
+        padding: 1.5rem;
+        background: white;
+        border-top: 1px solid #e5e7eb;
+        border-radius: 0 0 20px 20px;
+    }
+
+    .chat-form {
+        display: flex;
+        gap: 1rem;
+    }
+
+    .chat-input {
+        flex: 1;
+        padding: 0.875rem 1.25rem;
+        border: 2px solid #e5e7eb;
+        border-radius: 25px;
+        font-size: 1rem;
+        outline: none;
+        transition: all 0.3s ease;
+    }
+
+    .chat-input:focus {
+        border-color: #667eea;
+        box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+    }
+
+    .chat-send-btn {
+        width: 50px;
+        height: 50px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border: none;
+        border-radius: 50%;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.2rem;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+    }
+
+    .chat-send-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(102, 126, 234, 0.5);
+    }
+
+    .chat-send-btn:active {
+        transform: translateY(0);
+    }
+
+    @@media (max-width: 768px) {
+        .chat-container {
+            margin: 1rem;
+            height: calc(100vh - 150px);
+            min-height: 500px;
+        }
+
+        .message {
+            max-width: 85%;
+        }
+    }
+</style>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const chatForm = document.getElementById('chatForm');
+        const messageInput = document.getElementById('messageInput');
+        const userId = document.getElementById('userId').value;
+        const chatMessages = document.getElementById('chatMessages');
+
+        // Auto scroll to bottom
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+
+        let lastMessageId = 0;
+        const existingMessages = document.querySelectorAll('.message');
+        if (existingMessages.length > 0) {
+            const lastMessage = existingMessages[existingMessages.length - 1];
+            const messageIdAttr = lastMessage.getAttribute('data-message-id');
+            if (messageIdAttr) {
+                lastMessageId = parseInt(messageIdAttr);
+            } else {
+                lastMessageId = existingMessages.length;
+            }
+        }
+
+        async function loadNewMessages() {
+            try {
+                const response = await fetch('/Chat/GetAdminMessages?userId=' + encodeURIComponent(userId));
+                const data = await response.json();
+                
+                if (data.success && data.messages) {
+                    const newMessages = data.messages.filter(m => m.id > lastMessageId);
+                    
+                    if (newMessages.length > 0) {
+                        newMessages.forEach(msg => {
+                            const messageDiv = document.createElement('div');
+                            messageDiv.className = `message ${msg.isSent ? 'message-sent' : 'message-received'}`;
+                            messageDiv.setAttribute('data-message-id', msg.id);
+                            messageDiv.innerHTML = `
+                                <div class="message-content">
+                                    <div class="message-text">${msg.message}</div>
+                                    <div class="message-time">${msg.sentAt}</div>
+                                </div>
+                            `;
+                            chatMessages.appendChild(messageDiv);
+                        });
+                        
+                        lastMessageId = newMessages[newMessages.length - 1].id;
+                        chatMessages.scrollTop = chatMessages.scrollHeight;
+                    }
+                }
+            } catch (error) {
+                console.error('Error loading messages:', error);
+            }
+        }
+
+        chatForm.addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const message = messageInput.value.trim();
+            if (!message) return;
+
+            // Disable input while sending
+            messageInput.disabled = true;
+            const sendBtn = chatForm.querySelector('.chat-send-btn');
+            sendBtn.disabled = true;
+
+            try {
+                const response = await fetch('/Chat/AdminSendMessage', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                    },
+                    body: `userId=${encodeURIComponent(userId)}&message=${encodeURIComponent(message)}`
+                });
+
+                if (response.ok) {
+                    messageInput.value = '';
+                    // Load new messages instead of reloading page
+                    await loadNewMessages();
+                } else {
+                    alert('Có lỗi xảy ra khi gửi tin nhắn');
+                }
+            } catch (error) {
+                alert('Có lỗi xảy ra khi gửi tin nhắn');
+            } finally {
+                messageInput.disabled = false;
+                sendBtn.disabled = false;
+                messageInput.focus();
+            }
+        });
+
+        // Auto refresh every 10 seconds (increased from 5 to reduce load)
+        setInterval(function() {
+            loadNewMessages();
+        }, 10000);
+    });
+</script>
+
